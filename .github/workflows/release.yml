@@ -51,18 +51,33 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           CERT_CN="ElectronScope Self-Signed"
+          CERT_PASS="es-ci-p12-pass"
+          KC_PASS="es-ci-keychain-pass"
           KEYCHAIN=build.keychain
-          security create-keychain -p "" "$KEYCHAIN"
+          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
           security default-keychain -s "$KEYCHAIN"
-          security unlock-keychain -p "" "$KEYCHAIN"
+          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
+          security set-keychain-settings -u "$KEYCHAIN"
+          # 用配置文件声明 codeSigning 扩展（兼容所有 openssl/LibreSSL 版本，不依赖 -addext）
+          cat > openssl.cnf <<'EOF'
+          [req]
+          distinguished_name = dn
+          [dn]
+          CN = ElectronScope Self-Signed
+          [ext]
+          keyUsage = digitalSignature
+          extendedKeyUsage = codeSigning
+          EOF
           openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
-            -subj "/CN=$CERT_CN" \
-            -addext "keyUsage=digitalSignature" \
-            -addext "extendedKeyUsage=codeSigning" \
+            -config openssl.cnf -extensions ext \
             -keyout key.pem -out cert.pem
-          openssl pkcs12 -export -inkey key.pem -in cert.pem -password pass: -out cert.p12
-          security import cert.p12 -k "$KEYCHAIN" -P "" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "" "$KEYCHAIN"
+          # macOS security import 不接受空口令 p12（MAC 校验失败），必须用非空临时口令
+          openssl pkcs12 -export -inkey key.pem -in cert.pem \
+            -password pass:"$CERT_PASS" -name "$CERT_CN" -out cert.p12
+          security import cert.p12 -k "$KEYCHAIN" -P "$CERT_PASS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" "$KEYCHAIN"
+          echo "--- 可用签名身份 ---"
+          security find-identity -v -p codesigning "$KEYCHAIN"
           echo "APPLE_SIGNING_IDENTITY=$CERT_CN" >> "$GITHUB_ENV"
       - uses: tauri-apps/tauri-action@v0
         env:
