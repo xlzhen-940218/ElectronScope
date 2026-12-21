@@ -53,6 +53,20 @@ npm run riskdb -- /tmp/releases.json
 npm run icon
 ```
 
+## 安装与签名说明（请先阅读）
+
+安装包未经 Apple / Microsoft 官方开发者签名认证，**系统会阻止安装或首次运行**。请阅读以下说明并自行确认接受风险后再安装（继续安装即视为已了解并接受）：
+
+| 平台 | 现象 | 放行方式 |
+|---|---|---|
+| macOS | Gatekeeper 阻止打开：「无法验证开发者」 | 任选其一：① 访达中右键 App → 打开 → 打开；② 系统设置 → 隐私与安全性 → 「仍要打开」；③ 终端 `xattr -cr /Applications/ElectronScope.app` |
+| Windows | SmartScreen：「Windows 已保护你的电脑」 | 点击「更多信息」→「仍要运行」 |
+
+- **macOS**：`.dmg` 内的 App 由 CI 构建时生成的**自签名证书**签名——仅提供完整性校验（防篡改），不构成 Apple 身份认证，因此 Gatekeeper 仍会拦截。
+- **Windows**：NSIS / MSI 安装包未签名。
+- 本工具**全程只读**：不卸载、不修改、不删除、不执行任何被扫描的程序；默认不联网。
+- 企业 / 正式分发建议用受信任的 Developer ID 证书重新签名并公证。
+
 ## CI / 发布
 
 - **CI**（`.github/workflows/ci.yml`，push/PR 触发）：三平台矩阵跑 `cargo fmt --check`、
