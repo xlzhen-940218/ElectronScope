@@ -58,10 +58,12 @@ jobs:
           security default-keychain -s "$KEYCHAIN"
           security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
           security set-keychain-settings -u "$KEYCHAIN"
-          # 用配置文件声明 codeSigning 扩展（兼容所有 openssl/LibreSSL 版本，不依赖 -addext）
+          # 用配置文件声明 DN 与 codeSigning 扩展（兼容所有 openssl/LibreSSL 版本）
+          # prompt = no 必须显式声明，否则 openssl 会交互式询问 DN（CI 无 stdin 直接失败）
           cat > openssl.cnf <<'EOF'
           [req]
           distinguished_name = dn
+          prompt = no
           [dn]
           CN = ElectronScope Self-Signed
           [ext]
@@ -70,6 +72,7 @@ jobs:
           EOF
           openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
             -config openssl.cnf -extensions ext \
+            -subj "/CN=$CERT_CN" \
             -keyout key.pem -out cert.pem
           # macOS security import 不接受空口令 p12（MAC 校验失败），必须用非空临时口令
           openssl pkcs12 -export -inkey key.pem -in cert.pem \
