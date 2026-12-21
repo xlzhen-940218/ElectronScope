@@ -165,7 +165,10 @@ mod tests {
 
     #[test]
     fn fingerprint_stable_and_handles_missing() {
-        let dir = std::env::temp_dir();
+        // 专用子目录：共享的 temp 根会因其他测试并发创建/删除子项而改变 mtime，
+        // 导致两次指纹不一致（CI 实测踩坑）
+        let dir = std::env::temp_dir().join(format!("es_fp_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
         let f1 = fingerprint(&dir, None);
         let f2 = fingerprint(&dir, None);
         assert_eq!(f1, f2, "同一目录两次指纹应一致");
@@ -174,5 +177,6 @@ mod tests {
         let missing = dir.join("nonexistent-xyz");
         let f3 = fingerprint(&missing, None);
         assert!(f3.starts_with("-|-|-"), "缺失路径记为 \"-\"，实际 {f3}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

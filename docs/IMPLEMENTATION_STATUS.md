@@ -145,6 +145,10 @@ Electron 应用跑通完整管线（等价 CI ubuntu 腿 + 真机冒烟）：
    cargo 步骤之前必须先构建前端（ci.yml rust job 已补 `npm ci + npm run build`）。
    本地验证脚本注意 bash `set -e` 对 `cmd && echo` 列表非末位失败不生效的陷阱
    （已改为显式逐项报告退出码）。
+5. **CI 首跑修复（2026-12-21）**：`fingerprint_stable_and_handles_missing` 用共享
+   `temp_dir()` 根断言指纹稳定，被同进程其他测试并发创建/删除子项干扰 mtime 而
+   随机失败——改为测试专用子目录；actions 升级 checkout@v5 / setup-node@v5
+   （Node 24 运行时，消除 Node 20 弃用警告），构建 Node 统一 24 LTS。
 
 ## 明确未完成 / 后续项
 

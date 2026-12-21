@@ -16,7 +16,7 @@
 ## 环境要求
 
 - Rust（stable ≥1.80，MSVC 工具链；Windows 上需 VS 2022 Build Tools）
-- Node.js 20+ / npm
+- Node.js 24 LTS / npm（CI 与发布流程统一使用 24）
 - Windows：WebView2 Runtime（Win10/11 通常自带）
 
 ## 快速开始
