@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"ElectronScope 主窗口权限：仅必要的插件命令，最小权限","local":true,"windows":["main"],"permissions":["core:default","core:window:allow-set-title","opener:default","dialog:default"]}}

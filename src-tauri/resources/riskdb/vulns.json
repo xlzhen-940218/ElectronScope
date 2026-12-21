@@ -1,0 +1,435 @@
+{
+ "dataVersion": "official-releases-2026-12-21",
+ "vulns": [
+  {
+   "id": "eol-major-42",
+   "electronRange": "<43.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 42 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-41",
+   "electronRange": "<42.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 41 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-40",
+   "electronRange": "<41.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 40 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-39",
+   "electronRange": "<40.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 39 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-38",
+   "electronRange": "<39.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 38 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-37",
+   "electronRange": "<38.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 37 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-36",
+   "electronRange": "<37.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 36 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-35",
+   "electronRange": "<36.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 35 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-34",
+   "electronRange": "<35.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 34 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-33",
+   "electronRange": "<34.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 33 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-32",
+   "electronRange": "<33.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 32 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-31",
+   "electronRange": "<32.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 31 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-30",
+   "electronRange": "<31.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 30 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-29",
+   "electronRange": "<30.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 29 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-28",
+   "electronRange": "<29.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 28 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-27",
+   "electronRange": "<28.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 27 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-26",
+   "electronRange": "<27.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 26 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-25",
+   "electronRange": "<26.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 25 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-24",
+   "electronRange": "<25.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 24 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-23",
+   "electronRange": "<24.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 23 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-22",
+   "electronRange": "<23.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 22 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-21",
+   "electronRange": "<22.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 21 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-20",
+   "electronRange": "<21.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 20 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-19",
+   "electronRange": "<20.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 19 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-18",
+   "electronRange": "<19.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 18 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-17",
+   "electronRange": "<18.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 17 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-16",
+   "electronRange": "<17.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 16 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-15",
+   "electronRange": "<16.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 15 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-14",
+   "electronRange": "<15.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 14 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-13",
+   "electronRange": "<14.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 13 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-12",
+   "electronRange": "<13.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 12 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-11",
+   "electronRange": "<12.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 11 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-10",
+   "electronRange": "<11.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 10 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-9",
+   "electronRange": "<10.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 9 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-8",
+   "electronRange": "<9.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 8 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-7",
+   "electronRange": "<8.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 7 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-6",
+   "electronRange": "<7.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 6 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-5",
+   "electronRange": "<6.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 5 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-4",
+   "electronRange": "<5.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 4 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-3",
+   "electronRange": "<4.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 3 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-2",
+   "electronRange": "<3.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 2 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-1",
+   "electronRange": "<2.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 1 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  },
+  {
+   "id": "eol-major-0",
+   "electronRange": "<1.0.0",
+   "severity": "high",
+   "cvss": null,
+   "summary": "Electron 0 已超出官方支持窗口，停止安全更新；期间 Chromium 公布的安全漏洞不再获得修复。",
+   "fixedIn": null,
+   "inferred": true,
+   "source": "Electron support policy (inferred)"
+  }
+ ]
+}

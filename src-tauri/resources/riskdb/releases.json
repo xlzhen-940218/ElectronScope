@@ -1,0 +1,332 @@
+{
+ "dataVersion": "official-releases-2026-12-21",
+ "generatedAt": "2026-12-21T08:22:57.517Z",
+ "source": "https://releases.electronjs.org/releases.json",
+ "license": "MIT (Electron project release data)",
+ "latestStableMajor": 45,
+ "supportedWindow": 3,
+ "majors": {
+  "0": {
+   "chromium": "49.0.2623.75",
+   "node": "5.10.0",
+   "latestPatch": "0.37.8",
+   "latestPatchDate": "2016-04-29",
+   "initialRelease": "2014-12-12"
+  },
+  "1": {
+   "chromium": "58.0.3029.110",
+   "node": "7.9.0",
+   "latestPatch": "1.7.16",
+   "latestPatchDate": "2018-08-22",
+   "initialRelease": "2016-05-11"
+  },
+  "2": {
+   "chromium": "61.0.3163.100",
+   "node": "8.9.3",
+   "latestPatch": "2.0.18",
+   "latestPatchDate": "2019-03-08",
+   "initialRelease": "2018-05-01"
+  },
+  "3": {
+   "chromium": "66.0.3359.181",
+   "node": "10.2.0",
+   "latestPatch": "3.1.13",
+   "latestPatchDate": "2019-07-31",
+   "initialRelease": "2018-09-18"
+  },
+  "4": {
+   "chromium": "69.0.3497.128",
+   "node": "10.11.0",
+   "latestPatch": "4.2.12",
+   "latestPatchDate": "2019-10-16",
+   "initialRelease": "2018-12-20"
+  },
+  "5": {
+   "chromium": "73.0.3683.121",
+   "node": "12.0.0",
+   "latestPatch": "5.0.13",
+   "latestPatchDate": "2019-12-17",
+   "initialRelease": "2019-04-24"
+  },
+  "6": {
+   "chromium": "76.0.3809.146",
+   "node": "12.4.0",
+   "latestPatch": "6.1.12",
+   "latestPatchDate": "2020-05-18",
+   "initialRelease": "2019-07-29"
+  },
+  "7": {
+   "chromium": "78.0.3904.130",
+   "node": "12.8.1",
+   "latestPatch": "7.3.3",
+   "latestPatchDate": "2020-08-25",
+   "initialRelease": "2019-10-21"
+  },
+  "8": {
+   "chromium": "80.0.3987.163",
+   "node": "12.13.0",
+   "latestPatch": "8.5.5",
+   "latestPatchDate": "2020-11-18",
+   "initialRelease": "2020-02-03"
+  },
+  "9": {
+   "chromium": "83.0.4103.122",
+   "node": "12.14.1",
+   "latestPatch": "9.4.4",
+   "latestPatchDate": "2021-03-03",
+   "initialRelease": "2020-05-19"
+  },
+  "10": {
+   "chromium": "85.0.4183.121",
+   "node": "12.16.3",
+   "latestPatch": "10.4.7",
+   "latestPatchDate": "2021-05-24",
+   "initialRelease": "2020-08-24"
+  },
+  "11": {
+   "chromium": "87.0.4280.141",
+   "node": "12.18.3",
+   "latestPatch": "11.5.0",
+   "latestPatchDate": "2021-08-31",
+   "initialRelease": "2020-11-16"
+  },
+  "12": {
+   "chromium": "89.0.4389.128",
+   "node": "14.16.0",
+   "latestPatch": "12.2.3",
+   "latestPatchDate": "2021-11-15",
+   "initialRelease": "2021-03-02"
+  },
+  "13": {
+   "chromium": "91.0.4472.164",
+   "node": "14.16.0",
+   "latestPatch": "13.6.9",
+   "latestPatchDate": "2022-02-01",
+   "initialRelease": "2021-05-25"
+  },
+  "14": {
+   "chromium": "93.0.4577.82",
+   "node": "14.17.0",
+   "latestPatch": "14.2.9",
+   "latestPatchDate": "2022-03-30",
+   "initialRelease": "2021-08-30"
+  },
+  "15": {
+   "chromium": "94.0.4606.81",
+   "node": "16.5.0",
+   "latestPatch": "15.5.7",
+   "latestPatchDate": "2022-05-24",
+   "initialRelease": "2021-09-21"
+  },
+  "16": {
+   "chromium": "96.0.4664.174",
+   "node": "16.9.1",
+   "latestPatch": "16.2.8",
+   "latestPatchDate": "2022-05-24",
+   "initialRelease": "2021-11-16"
+  },
+  "17": {
+   "chromium": "98.0.4758.141",
+   "node": "16.13.0",
+   "latestPatch": "17.4.11",
+   "latestPatchDate": "2022-08-01",
+   "initialRelease": "2022-02-01"
+  },
+  "18": {
+   "chromium": "100.0.4896.160",
+   "node": "16.13.2",
+   "latestPatch": "18.3.15",
+   "latestPatchDate": "2022-09-27",
+   "initialRelease": "2022-03-29"
+  },
+  "19": {
+   "chromium": "102.0.5005.167",
+   "node": "16.14.2",
+   "latestPatch": "19.1.9",
+   "latestPatchDate": "2022-11-30",
+   "initialRelease": "2022-05-23"
+  },
+  "20": {
+   "chromium": "104.0.5112.124",
+   "node": "16.15.0",
+   "latestPatch": "20.3.12",
+   "latestPatchDate": "2023-02-08",
+   "initialRelease": "2022-08-01"
+  },
+  "21": {
+   "chromium": "106.0.5249.199",
+   "node": "16.16.0",
+   "latestPatch": "21.4.4",
+   "latestPatchDate": "2023-04-04",
+   "initialRelease": "2022-09-26"
+  },
+  "22": {
+   "chromium": "108.0.5359.215",
+   "node": "16.17.1",
+   "latestPatch": "22.3.27",
+   "latestPatchDate": "2023-10-09",
+   "initialRelease": "2022-11-29"
+  },
+  "23": {
+   "chromium": "110.0.5481.208",
+   "node": "18.12.1",
+   "latestPatch": "23.3.13",
+   "latestPatchDate": "2023-08-16",
+   "initialRelease": "2023-02-06"
+  },
+  "24": {
+   "chromium": "112.0.5615.204",
+   "node": "18.14.0",
+   "latestPatch": "24.8.8",
+   "latestPatchDate": "2023-10-11",
+   "initialRelease": "2023-04-03"
+  },
+  "25": {
+   "chromium": "114.0.5735.289",
+   "node": "18.15.0",
+   "latestPatch": "25.9.8",
+   "latestPatchDate": "2023-12-05",
+   "initialRelease": "2023-05-29"
+  },
+  "26": {
+   "chromium": "116.0.5845.228",
+   "node": "18.16.1",
+   "latestPatch": "26.6.10",
+   "latestPatchDate": "2024-02-19",
+   "initialRelease": "2023-08-14"
+  },
+  "27": {
+   "chromium": "118.0.5993.159",
+   "node": "18.17.1",
+   "latestPatch": "27.3.11",
+   "latestPatchDate": "2024-04-16",
+   "initialRelease": "2023-10-09"
+  },
+  "28": {
+   "chromium": "120.0.6099.291",
+   "node": "18.18.2",
+   "latestPatch": "28.3.3",
+   "latestPatchDate": "2024-05-23",
+   "initialRelease": "2023-12-04"
+  },
+  "29": {
+   "chromium": "122.0.6261.156",
+   "node": "20.9.0",
+   "latestPatch": "29.4.6",
+   "latestPatchDate": "2024-08-16",
+   "initialRelease": "2024-02-20"
+  },
+  "30": {
+   "chromium": "124.0.6367.243",
+   "node": "20.16.0",
+   "latestPatch": "30.5.1",
+   "latestPatchDate": "2024-09-12",
+   "initialRelease": "2024-04-15"
+  },
+  "31": {
+   "chromium": "126.0.6478.234",
+   "node": "20.18.0",
+   "latestPatch": "31.7.7",
+   "latestPatchDate": "2025-01-14",
+   "initialRelease": "2024-06-10"
+  },
+  "32": {
+   "chromium": "128.0.6613.186",
+   "node": "20.18.1",
+   "latestPatch": "32.3.3",
+   "latestPatchDate": "2025-03-03",
+   "initialRelease": "2024-08-19"
+  },
+  "33": {
+   "chromium": "130.0.6723.191",
+   "node": "20.18.3",
+   "latestPatch": "33.4.11",
+   "latestPatchDate": "2025-04-26",
+   "initialRelease": "2024-10-14"
+  },
+  "34": {
+   "chromium": "132.0.6834.210",
+   "node": "20.19.1",
+   "latestPatch": "34.5.8",
+   "latestPatchDate": "2025-06-04",
+   "initialRelease": "2025-01-14"
+  },
+  "35": {
+   "chromium": "134.0.6998.205",
+   "node": "22.16.0",
+   "latestPatch": "35.7.5",
+   "latestPatchDate": "2025-08-19",
+   "initialRelease": "2025-03-04"
+  },
+  "36": {
+   "chromium": "136.0.7103.177",
+   "node": "22.19.0",
+   "latestPatch": "36.9.5",
+   "latestPatchDate": "2025-10-14",
+   "initialRelease": "2025-04-28"
+  },
+  "37": {
+   "chromium": "138.0.7204.251",
+   "node": "22.21.1",
+   "latestPatch": "37.10.3",
+   "latestPatchDate": "2025-11-25",
+   "initialRelease": "2025-06-24"
+  },
+  "38": {
+   "chromium": "140.0.7339.249",
+   "node": "22.22.0",
+   "latestPatch": "38.8.6",
+   "latestPatchDate": "2026-03-10",
+   "initialRelease": "2025-09-02"
+  },
+  "39": {
+   "chromium": "142.0.7444.265",
+   "node": "22.22.1",
+   "latestPatch": "39.8.10",
+   "latestPatchDate": "2026-05-05",
+   "initialRelease": "2025-10-27"
+  },
+  "40": {
+   "chromium": "144.0.7559.236",
+   "node": "24.15.0",
+   "latestPatch": "40.10.6",
+   "latestPatchDate": "2026-07-01",
+   "initialRelease": "2026-01-15"
+  },
+  "41": {
+   "chromium": "146.0.7680.216",
+   "node": "24.18.0",
+   "latestPatch": "41.10.7",
+   "latestPatchDate": "2026-08-24",
+   "initialRelease": "2026-03-10"
+  },
+  "42": {
+   "chromium": "148.0.7778.280",
+   "node": "24.19.0",
+   "latestPatch": "42.11.18",
+   "latestPatchDate": "2026-10-21",
+   "initialRelease": "2026-05-05"
+  },
+  "43": {
+   "chromium": "150.0.7871.250",
+   "node": "24.24.0",
+   "latestPatch": "43.10.1",
+   "latestPatchDate": "2026-12-18",
+   "initialRelease": "2026-06-30"
+  },
+  "44": {
+   "chromium": "152.0.7977.169",
+   "node": "24.24.0",
+   "latestPatch": "44.13.3",
+   "latestPatchDate": "2026-12-18",
+   "initialRelease": "2026-08-24"
+  },
+  "45": {
+   "chromium": "156.0.8078.159",
+   "node": "24.24.0",
+   "latestPatch": "45.8.2",
+   "latestPatchDate": "2026-12-18",
+   "initialRelease": "2026-10-21"
+  }
+ }
+}

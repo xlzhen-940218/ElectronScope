@@ -1,0 +1,54 @@
+# 发布（PLAN §12）：推送 v* 标签 → 三平台构建安装包并附到 GitHub Release。
+#   Windows: NSIS + MSI（未签名，SmartScreen 会提示 —— PLAN R6）
+#   macOS:   app + dmg（未签名未公证，Gatekeeper 需右键打开 —— PLAN R6）
+#   Linux:   deb / rpm / AppImage
+# 签名/公证需要证书 secrets，就绪后在 env 中补 APPLE_CERTIFICATE /
+# WINDOWS_CERTIFICATE 相关变量即可，工作流结构不变。
+# Release 默认为 draft：构建完成后到 GitHub Releases 页核对再手动 Publish。
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 构建 (${{ matrix.os }})
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: 安装 Linux 系统依赖（Tauri v2）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "ElectronScope v__VERSION__"
+          releaseBody: "本机 Electron 应用盘点工具。安装包未签名：Windows 首次运行可能被 SmartScreen 拦截（仍可运行）；macOS 需右键 → 打开绕过 Gatekeeper。"
+          releaseDraft: true
+          prerelease: false
