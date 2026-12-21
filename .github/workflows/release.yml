@@ -1,9 +1,10 @@
 # 发布：推送 v* 标签 → Windows / Linux 构建安装包并附到 GitHub Release。
-#   Windows: NSIS + MSI（未签名，SmartScreen 会提示）
-#   Linux:   deb / rpm / AppImage
-#   macOS:   暂不随 Release 分发（自签名无法通过 Gatekeeper 静默安装，
-#            且无 Developer ID 证书可公证）；需要时可从源码 `npm run tauri build` 构建。
-# 签名：拿到证书 secrets 后可恢复 macOS 矩阵（历史实现见 git 历史）。
+#   Windows x64:  NSIS + MSI（未签名，SmartScreen 会提示）
+#   Windows arm64: NSIS（x64 runner 交叉编译；WiX3 对 arm64 支持差故跳过 MSI）
+#   Linux x64:    deb / rpm / AppImage
+#   Linux arm64:  原生 arm64 runner（ubuntu-24.04-arm，公开仓库免费）构建 deb / rpm / AppImage
+#   macOS:        暂不随 Release 分发（Gatekeeper 限制，需要 Developer ID 证书 + 公证；
+#                 历史自签名实现见 git 历史），可从源码 `npm run tauri build` 构建。
 # Release 默认为 draft：构建完成后到 GitHub Releases 页核对再手动 Publish。
 name: Release
 
@@ -17,17 +18,31 @@ concurrency:
 
 jobs:
   build:
-    name: 构建 (${{ matrix.os }})
+    name: 构建 (${{ matrix.name }})
     permissions:
       contents: write
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - name: linux-x64
+            os: ubuntu-latest
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            args: --target aarch64-unknown-linux-gnu
+          - name: windows-x64
+            os: windows-latest
+          - name: windows-arm64
+            os: windows-latest
+            target: aarch64-pc-windows-msvc
+            args: --target aarch64-pc-windows-msvc --bundles nsis
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -49,6 +64,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "ElectronScope v__VERSION__"
+          args: ${{ matrix.args }}
           releaseBody: |
             本机 Electron 应用盘点工具（全程只读，不修改/卸载/执行任何被扫描的程序，默认不联网）。
 
@@ -56,10 +72,9 @@ jobs:
 
             安装包未经 Apple / Microsoft 官方开发者签名认证，系统可能阻止首次运行：
 
-            - **Windows（SmartScreen）**：首次运行弹出「Windows 已保护你的电脑」→ 更多信息 → 仍要运行。
+            - **Windows**：首次运行弹出「Windows 已保护你的电脑」→ 更多信息 → 仍要运行。
+              x64 与 arm64（如 Surface Pro X 等）安装包均已提供。
             - **Linux**：deb / rpm 直接安装；AppImage 需 `chmod +x` 后运行。
 
-            本 Release 不提供 macOS 安装包（macOS Gatekeeper 对未签名/自签名包的静默安装限制严格）。
-            macOS 用户可从源码自行构建：`npm install && npm run tauri build`。
-
+            文件名含 `aarch64` / `arm64` 的包用于 ARM64 设备，其余为 x64。
             更多信息见项目 README 的「安装与签名说明」。
