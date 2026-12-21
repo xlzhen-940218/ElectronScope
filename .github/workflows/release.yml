@@ -1,9 +1,9 @@
-# 发布（PLAN §12）：推送 v* 标签 → 三平台构建安装包并附到 GitHub Release。
-#   Windows: NSIS + MSI（未签名，SmartScreen 会提示 —— PLAN R6）
-#   macOS:   app + dmg（未签名未公证，Gatekeeper 需右键打开 —— PLAN R6）
+# 发布：推送 v* 标签 → Windows / Linux 构建安装包并附到 GitHub Release。
+#   Windows: NSIS + MSI（未签名，SmartScreen 会提示）
 #   Linux:   deb / rpm / AppImage
-# 签名/公证需要证书 secrets，就绪后在 env 中补 APPLE_CERTIFICATE /
-# WINDOWS_CERTIFICATE 相关变量即可，工作流结构不变。
+#   macOS:   暂不随 Release 分发（自签名无法通过 Gatekeeper 静默安装，
+#            且无 Developer ID 证书可公证）；需要时可从源码 `npm run tauri build` 构建。
+# 签名：拿到证书 secrets 后可恢复 macOS 矩阵（历史实现见 git 历史）。
 # Release 默认为 draft：构建完成后到 GitHub Releases 页核对再手动 Publish。
 name: Release
 
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -43,49 +43,9 @@ jobs:
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev build-essential curl wget file \
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-      # macOS：CI 内生成自签名代码签名证书（临时钥匙串，随 runner 丢弃）。
-      # 自签名 = 完整性校验（防篡改），不构成 Apple 身份认证；Gatekeeper 会阻止安装/运行，
-      # 用户需按 Release 页说明手动放行（右键 → 打开 / 系统设置 → 仍要打开 / xattr）。
-      # 正式对外分发时，替换为 Developer ID 证书 secrets（本步骤可删）。
-      - name: 生成 macOS 自签名证书
-        if: runner.os == 'macOS'
-        run: |
-          CERT_CN="ElectronScope Self-Signed"
-          CERT_PASS="es-ci-p12-pass"
-          KC_PASS="es-ci-keychain-pass"
-          KEYCHAIN=build.keychain
-          security create-keychain -p "$KC_PASS" "$KEYCHAIN"
-          security default-keychain -s "$KEYCHAIN"
-          security unlock-keychain -p "$KC_PASS" "$KEYCHAIN"
-          security set-keychain-settings -u "$KEYCHAIN"
-          # 用配置文件声明 DN 与 codeSigning 扩展（兼容所有 openssl/LibreSSL 版本）
-          # prompt = no 必须显式声明，否则 openssl 会交互式询问 DN（CI 无 stdin 直接失败）
-          cat > openssl.cnf <<'EOF'
-          [req]
-          distinguished_name = dn
-          prompt = no
-          [dn]
-          CN = ElectronScope Self-Signed
-          [ext]
-          keyUsage = digitalSignature
-          extendedKeyUsage = codeSigning
-          EOF
-          openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
-            -config openssl.cnf -extensions ext \
-            -subj "/CN=$CERT_CN" \
-            -keyout key.pem -out cert.pem
-          # macOS security import 不接受空口令 p12（MAC 校验失败），必须用非空临时口令
-          openssl pkcs12 -export -inkey key.pem -in cert.pem \
-            -password pass:"$CERT_PASS" -name "$CERT_CN" -out cert.p12
-          security import cert.p12 -k "$KEYCHAIN" -P "$CERT_PASS" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" "$KEYCHAIN"
-          echo "--- 可用签名身份 ---"
-          security find-identity -v -p codesigning "$KEYCHAIN"
-          echo "APPLE_SIGNING_IDENTITY=$CERT_CN" >> "$GITHUB_ENV"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APPLE_SIGNING_IDENTITY: ${{ env.APPLE_SIGNING_IDENTITY }}
         with:
           tagName: v__VERSION__
           releaseName: "ElectronScope v__VERSION__"
@@ -94,14 +54,12 @@ jobs:
 
             ⚠️ **安装前请阅读并确认以下风险提示——继续下载/安装即表示你已了解并接受：**
 
-            本项目的安装包未经 Apple / Microsoft 官方开发者签名认证。macOS 包使用 CI 构建时生成的**自签名证书**（仅保证包体完整性校验，不构成身份认证），因此**系统会阻止安装或首次运行**：
+            安装包未经 Apple / Microsoft 官方开发者签名认证，系统可能阻止首次运行：
 
-            - **macOS（Gatekeeper）**：挂载 dmg 拖入 /Applications 后首次打开会被阻止。放行方式任选其一：
-              1. 在「访达」中右键 App → 打开 → 再点「打开」；
-              2. 若提示无法验证开发者：系统设置 → 隐私与安全性 → 底部「仍要打开」；
-              3. 终端执行 `xattr -cr /Applications/ElectronScope.app` 后正常打开。
             - **Windows（SmartScreen）**：首次运行弹出「Windows 已保护你的电脑」→ 更多信息 → 仍要运行。
+            - **Linux**：deb / rpm 直接安装；AppImage 需 `chmod +x` 后运行。
 
-            签名说明：macOS 包为自签名（codesign 完整性校验）；Windows 包未签名。企业/正式分发请使用受信任的 Developer ID 证书重新签名。
+            本 Release 不提供 macOS 安装包（macOS Gatekeeper 对未签名/自签名包的静默安装限制严格）。
+            macOS 用户可从源码自行构建：`npm install && npm run tauri build`。
 
             更多信息见项目 README 的「安装与签名说明」。
