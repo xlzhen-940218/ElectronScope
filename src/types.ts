@@ -95,6 +95,7 @@ export interface Settings {
   aiBaseUrl: string;
   aiModel: string;
   aiTimeoutSecs: number;
+  theme: "auto" | "light" | "dark" | string;
 }
 
 export interface AiConfigView {

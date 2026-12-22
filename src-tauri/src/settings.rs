@@ -16,6 +16,9 @@ pub struct Settings {
     pub ai_model: String,
     /// AI 请求超时（秒），0 = 默认 30。
     pub ai_timeout_secs: u64,
+    /// 界面主题：auto（跟随系统）| light | dark。
+    #[serde(default)]
+    pub theme: String,
 }
 
 impl Default for Settings {
@@ -28,6 +31,7 @@ impl Default for Settings {
             ai_base_url: String::new(),
             ai_model: String::new(),
             ai_timeout_secs: 30,
+            theme: "auto".into(),
         }
     }
 }
