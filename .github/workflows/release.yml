@@ -5,9 +5,9 @@
 #   Linux arm64:  原生 arm64 runner（ubuntu-24.04-arm，公开仓库免费）构建 deb / rpm / AppImage
 #   macOS:        暂不随 Release 分发（Gatekeeper 限制，需要 Developer ID 证书 + 公证；
 #                 历史自签名实现见 git 历史），可从源码 `npm run tauri build` 构建。
-# 结构：先由独立任务创建 draft Release（避免多矩阵任务并发建 Release 的
+# 结构：先由独立任务创建正式 Release（避免多矩阵任务并发建 Release 的
 # already_exists 竞态——真机踩坑），矩阵任务凭 releaseId 只传附件。
-# Release 默认为 draft：构建完成后到 GitHub Releases 页核对再手动 Publish。
+# Release 直接发布（非草稿），无需手动 Publish。
 name: Release
 
 on:
@@ -20,17 +20,18 @@ concurrency:
 
 jobs:
   create-release:
-    name: 创建 Release 草稿
+    name: 创建 Release
     permissions:
       contents: write
     runs-on: ubuntu-latest
     outputs:
       release_id: ${{ steps.create.outputs.id }}
     steps:
-      - name: 创建草稿 Release（gh CLI，无 Node 依赖）
+      - name: 创建正式 Release（gh CLI，无 Node 依赖）
         id: create
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           VERSION: ${{ github.ref_name }}
         run: |
           VERSION="${VERSION#v}"
@@ -48,8 +49,11 @@ jobs:
           文件名含 `aarch64` / `arm64` 的包用于 ARM64 设备，其余为 x64。
           更多信息见项目 README 的「安装与签名说明」。
           EOF
-          gh release create "v${VERSION}" --draft \
-            --title "ElectronScope v${VERSION}" --notes-file release-notes.md
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            gh release edit "v${VERSION}" --title "ElectronScope v${VERSION}" --notes-file release-notes.md --latest
+          else
+            gh release create "v${VERSION}" --title "ElectronScope v${VERSION}" --notes-file release-notes.md --latest
+          fi
           id=$(gh release view "v${VERSION}" --json id --jq .id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
