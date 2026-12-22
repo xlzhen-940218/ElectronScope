@@ -1,6 +1,6 @@
 [package]
 name = "electron-scope"
-version = "0.2.0"
+version = "0.2.1"
 description = "ElectronScope - 盘点本机 Electron 应用并评估风险"
 authors = ["you"]
 edition = "2021"

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { api } from "../lib/api";
 import { useT } from "../lib/i18n";
 import type { AppRecord, Settings, Suggestion } from "../types";
@@ -119,6 +120,29 @@ export function AiPanel({
               {[...new Set(s.platforms.map(platformIcon))].join(" ")}
             </span>
           </div>
+          {(s.githubUrl || s.websiteUrl) && (
+            <div className="ai-links">
+              {s.githubUrl && (
+                <button
+                  className="ai-link"
+                  title={s.githubUrl}
+                  onClick={() => openUrl(s.githubUrl!).catch(() => {})}
+                >
+                  🔗 GitHub
+                </button>
+              )}
+              {s.websiteUrl && (
+                <button
+                  className="ai-link"
+                  title={s.websiteUrl}
+                  onClick={() => openUrl(s.websiteUrl!).catch(() => {})}
+                >
+                  🌐 {t("aiWebsite")}
+                </button>
+              )}
+              <span className="muted url-text">{s.githubUrl ?? s.websiteUrl}</span>
+            </div>
+          )}
           {s.why && <div className="why">{s.why}</div>}
           {s.caveats && <div className="caveat">⚠ {s.caveats}</div>}
         </div>

@@ -142,28 +142,47 @@ pub fn assess_with_db(app: &AppRecord, db: &RiskDb, lang: &str) -> RiskAssessmen
 
     // 漏洞维度 (max 35)：命中风险库条目按 severity 加权求和。
     // 内置库当前为 EOL 推断条目（无虚构 CVE）；接入经核实漏洞源后同一套评分生效。
+    // 展示合并：EOL 推断条目本质是同一个问题（停止安全更新），
+    // 合并为一条汇总展示；真实 CVE 条目（将来接入）逐条保留。
     let hits = db.vulns_for(&ev);
     let mut vuln_score: u32 = 0;
-    let vuln_hits: Vec<VulnHit> = hits
-        .iter()
-        .map(|v| {
-            vuln_score += severity_weight(&v.severity);
-            VulnHit {
+    let mut inferred_matched = 0usize;
+    let mut real_hits: Vec<VulnHit> = Vec::new();
+    for v in &hits {
+        vuln_score += severity_weight(&v.severity);
+        if v.inferred {
+            inferred_matched += 1;
+        } else {
+            real_hits.push(VulnHit {
                 id: v.id.clone(),
                 severity: v.severity.clone(),
-                summary: if v.inferred && en {
-                    format!(
-                        "Electron {} is past the official support window; security updates have stopped, so published Chromium vulnerabilities remain unpatched.",
-                        v.id.trim_start_matches("eol-major-")
-                    )
-                } else {
-                    v.summary.clone()
-                },
+                summary: v.summary.clone(),
                 fixed_in: v.fixed_in.clone(),
-                inferred: v.inferred,
-            }
-        })
-        .collect();
+                inferred: false,
+            });
+        }
+    }
+    let mut vuln_hits: Vec<VulnHit> = Vec::new();
+    if inferred_matched > 0 {
+        vuln_hits.push(VulnHit {
+            id: "eol-electron".into(),
+            severity: "high".into(),
+            summary: if en {
+                format!(
+                    "Electron {ev} no longer receives security updates: {inferred_matched} major version(s) behind the support window, so published Chromium vulnerabilities remain unpatched."
+                )
+            } else {
+                format!(
+                    "Electron {ev} 已停止安全更新：落后支持窗口 {inferred_matched} 个主版本，期间 Chromium 公布的安全漏洞不再获得修复。"
+                )
+            },
+            fixed_in: None,
+            inferred: true,
+        });
+        vuln_hits.extend(real_hits);
+    } else {
+        vuln_hits = real_hits;
+    }
     if !vuln_hits.is_empty() {
         let capped = vuln_score.min(35);
         score += capped;
@@ -175,20 +194,18 @@ pub fn assess_with_db(app: &AppRecord, db: &RiskDb, lang: &str) -> RiskAssessmen
                 format!("命中 {} 条已知风险条目", vuln_hits.len())
             },
             detail: {
-                let inferred_note = if hits.iter().all(|v| v.inferred) {
+                let inferred_note = if inferred_matched > 0 {
                     if en {
-                        " Current entries are inferred from end-of-support status; no specific CVE IDs are cited."
+                        format!(" {inferred_matched} end-of-support majors were consolidated into one entry; severity-weighted total {capped} (cap 35).")
                     } else {
-                        "当前条目由「停止安全更新」状态推断，未引用具体 CVE 编号。"
+                        format!(" {inferred_matched} 个 EOL 主版本已合并为一条展示；按严重度加权累计 {capped} 分（上限 35）。")
                     }
+                } else if en {
+                    format!(" Severity-weighted total {capped} (cap 35).")
                 } else {
-                    ""
+                    format!("按严重度加权累计 {capped} 分（上限 35）。")
                 };
-                if en {
-                    format!("Severity-weighted total {capped} (cap 35).{inferred_note}")
-                } else {
-                    format!("按严重度加权累计 {capped} 分（上限 35）。{inferred_note}")
-                }
+                inferred_note
             },
             points: capped as u8,
         });
@@ -309,12 +326,15 @@ mod tests {
         assert_eq!(r.level, RiskLevel::Medium);
         assert!(r.vulns.iter().any(|v| v.inferred));
 
-        // 越旧命中越多条（每超出 1 个主版本 +7），封顶 35 → 40+35=75 Critical
+        // 越旧分越高（每超出 1 个主版本 +7），封顶 35 → 40+35=75 Critical；
+        // 但展示列表合并为一条 eol-electron 汇总（不逐主版本罗列）
         let old = app_with_electron("32.0.0");
         let r2 = assess_with_db(&old, db, "zh");
         assert_eq!(r2.score, 75);
         assert_eq!(r2.level, RiskLevel::Critical);
-        assert!(r2.vulns.len() >= 5);
+        assert_eq!(r2.vulns.len(), 1, "EOL 推断条目应合并为一条");
+        assert_eq!(r2.vulns[0].id, "eol-electron");
+        assert!(r2.vulns[0].inferred);
     }
 
     #[test]

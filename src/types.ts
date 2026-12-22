@@ -124,6 +124,8 @@ export interface Suggestion {
   why: string;
   migrationEffort: "low" | "medium" | "high" | string;
   caveats: string;
+  githubUrl: string | null;
+  websiteUrl: string | null;
 }
 
 export interface RiskDbInfo {

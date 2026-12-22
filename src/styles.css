@@ -308,6 +308,15 @@ tbody tr.selected { background: var(--accent-weak); }
 .ai-card .head .name { font-weight: 650; font-size: var(--fs-m); }
 .ai-card .why { margin-top: 6px; font-size: var(--fs-s); color: var(--text-2); }
 .ai-card .caveat { margin-top: 6px; font-size: var(--fs-xs); color: var(--high); }
+.ai-links { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.ai-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid var(--border-strong); background: var(--panel);
+  color: var(--accent); font-size: var(--fs-xs); padding: 2px 8px;
+  border-radius: 999px; cursor: pointer;
+}
+.ai-link:hover { background: var(--accent-weak); border-color: var(--accent); }
+.url-text { font-size: var(--fs-xs); opacity: 0.75; overflow-wrap: anywhere; }
 .ai-disclaimer {
   margin: 10px 0; padding: 8px 12px; border-radius: var(--r-s); font-size: var(--fs-xs);
   background: var(--high-soft); border: 1px solid var(--high); color: var(--high);

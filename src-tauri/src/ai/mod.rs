@@ -60,6 +60,48 @@ pub struct Suggestion {
     pub migration_effort: String, // low | medium | high
     #[serde(default)]
     pub caveats: String,
+    /// GitHub 仓库地址（模型确知时给出；经 URL 规范化校验）
+    #[serde(default)]
+    pub github_url: Option<String>,
+    /// 官方网站地址（同上）
+    #[serde(default)]
+    pub website_url: Option<String>,
+}
+
+/// 规范化/校验模型给出的 URL：补 https 前缀；不像 URL 的一律丢弃（防幻觉地址）。
+fn normalize_url(raw: Option<String>) -> Option<String> {
+    let mut u = raw?.trim().to_string();
+    if u.is_empty() || u.len() > 500 || u.contains(' ') {
+        return None;
+    }
+    if !u.starts_with("http://") && !u.starts_with("https://") {
+        // 仅接受看起来像域名的形式（github.com/xxx、www.example.com）
+        let domainish = u.starts_with("github.com")
+            || u.starts_with("www.")
+            || (u.len() > 4 && u[4..].contains('.'));
+        if !domainish {
+            return None;
+        }
+        u = format!("https://{u}");
+    }
+    if !u.contains('.') {
+        return None;
+    }
+    Some(u)
+}
+
+fn field(item: &serde_json::Value, names: &[&str]) -> Option<String> {
+    for n in names {
+        if let Some(v) = item.get(*n) {
+            if let Some(s) = v.as_str() {
+                let s = s.trim();
+                if !s.is_empty() {
+                    return Some(s.to_string());
+                }
+            }
+        }
+    }
+    None
 }
 
 // ---- Keyring ----
@@ -226,8 +268,10 @@ fn system_prompt(lang: &str) -> String {
 必须只输出一个 JSON 数组，不要任何解释文字或 Markdown 代码块。数组元素字段：\
 name(软件名)、vendor(厂商)、platforms(字符串数组)、isElectron(布尔，替代品是否也基于 Electron，优先推荐 false)、\
 why(推荐理由，必须说明相对原应用的资源占用优势预期；不确定具体占用时用\"通常更轻\"等定性表述，禁止编造具体数字)、\
-migrationEffort(\"low\"|\"medium\"|\"high\")、caveats(注意事项；若原应用的 Electron 版本已停止安全更新，在此用一句带过提醒)。\
-最多 8 条，按匹配度排序。不得编造下载链接；不得建议明显不维护的软件。{lang_line}"
+migrationEffort(\"low\"|\"medium\"|\"high\")、caveats(注意事项；若原应用的 Electron 版本已停止安全更新，在此用一句带过提醒)、\
+githubUrl(该软件的 GitHub 仓库地址，**仅在确知确切地址时填写**，否则填空串，禁止编造或猜测)、\
+websiteUrl(官方网站地址，同上，确知才填)。\
+最多 8 条，按匹配度排序。不得编造下载直链；不得建议明显不维护的软件。{lang_line}"
     )
 }
 
@@ -330,6 +374,8 @@ fn parse_suggestions(text: &str) -> Result<Vec<Suggestion>> {
                 "medium".into()
             },
             caveats: norm("caveats").trim().to_string(),
+            github_url: normalize_url(field(&item, &["githubUrl", "github_url"])),
+            website_url: normalize_url(field(&item, &["websiteUrl", "website_url", "officialUrl"])),
         });
         if out.len() >= MAX_SUGGESTIONS {
             break;
@@ -622,5 +668,30 @@ mod tests {
     fn mask_never_full_key() {
         assert_eq!(mask("sk-1234567890abcdef"), "****cdef");
         assert_eq!(mask("abc"), "****");
+    }
+
+    #[test]
+    fn parses_urls_and_rejects_garbage() {
+        let out = parse_suggestions(
+            r#"[{"name":"Zed","githubUrl":"github.com/zed-industries/zed","websiteUrl":"https://zed.dev","why":"x"}]"#,
+        )
+        .unwrap();
+        assert_eq!(
+            out[0].github_url.as_deref(),
+            Some("https://github.com/zed-industries/zed")
+        );
+        assert_eq!(out[0].website_url.as_deref(), Some("https://zed.dev"));
+        // 空串/非 URL 丢弃
+        let bad =
+            parse_suggestions(r#"[{"name":"X","githubUrl":"","websiteUrl":"not a url"}]"#).unwrap();
+        assert!(bad[0].github_url.is_none());
+        assert!(bad[0].website_url.is_none());
+        // 兼容 snake_case 与 officialUrl
+        let alt = parse_suggestions(
+            r#"[{"name":"Y","github_url":"github.com/a/b","officialUrl":"https://y.example.com"}]"#,
+        )
+        .unwrap();
+        assert_eq!(alt[0].github_url.as_deref(), Some("https://github.com/a/b"));
+        assert_eq!(alt[0].website_url.as_deref(), Some("https://y.example.com"));
     }
 }
