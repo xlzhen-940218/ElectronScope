@@ -5,6 +5,8 @@
 #   Linux arm64:  原生 arm64 runner（ubuntu-24.04-arm，公开仓库免费）构建 deb / rpm / AppImage
 #   macOS:        暂不随 Release 分发（Gatekeeper 限制，需要 Developer ID 证书 + 公证；
 #                 历史自签名实现见 git 历史），可从源码 `npm run tauri build` 构建。
+# 结构：先由独立任务创建 draft Release（避免多矩阵任务并发建 Release 的
+# already_exists 竞态——真机踩坑），矩阵任务凭 releaseId 只传附件。
 # Release 默认为 draft：构建完成后到 GitHub Releases 页核对再手动 Publish。
 name: Release
 
@@ -17,8 +19,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  create-release:
+    name: 创建 Release 草稿
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.create.outputs.id }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: 读取版本号
+        id: ver
+        run: echo "version=$(jq -r .version src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
+      - name: 创建草稿 Release
+        id: create
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: "ElectronScope v${{ steps.ver.outputs.version }}"
+          body: |
+            本机 Electron 应用盘点工具（全程只读，不修改/卸载/执行任何被扫描的程序，默认不联网）。
+
+            ⚠️ **安装前请阅读并确认以下风险提示——继续下载/安装即表示你已了解并接受：**
+
+            安装包未经 Apple / Microsoft 官方开发者签名认证，系统可能阻止首次运行：
+
+            - **Windows**：首次运行弹出「Windows 已保护你的电脑」→ 更多信息 → 仍要运行。
+              x64 与 arm64 安装包均已提供。
+            - **Linux**：deb / rpm 直接安装；AppImage 需 `chmod +x` 后运行。
+
+            文件名含 `aarch64` / `arm64` 的包用于 ARM64 设备，其余为 x64。
+            更多信息见项目 README 的「安装与签名说明」。
+          draft: true
+          prerelease: false
+
   build:
     name: 构建 (${{ matrix.name }})
+    needs: create-release
     permissions:
       contents: write
     strategy:
@@ -62,19 +99,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: v__VERSION__
-          releaseName: "ElectronScope v__VERSION__"
+          releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.args }}
-          releaseBody: |
-            本机 Electron 应用盘点工具（全程只读，不修改/卸载/执行任何被扫描的程序，默认不联网）。
-
-            ⚠️ **安装前请阅读并确认以下风险提示——继续下载/安装即表示你已了解并接受：**
-
-            安装包未经 Apple / Microsoft 官方开发者签名认证，系统可能阻止首次运行：
-
-            - **Windows**：首次运行弹出「Windows 已保护你的电脑」→ 更多信息 → 仍要运行。
-              x64 与 arm64（如 Surface Pro X 等）安装包均已提供。
-            - **Linux**：deb / rpm 直接安装；AppImage 需 `chmod +x` 后运行。
-
-            文件名含 `aarch64` / `arm64` 的包用于 ARM64 设备，其余为 x64。
-            更多信息见项目 README 的「安装与签名说明」。
