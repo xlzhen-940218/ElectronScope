@@ -24,8 +24,11 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.create.outputs.id }}
     steps:
       - name: 创建正式 Release（gh CLI，无 Node 依赖）
+        id: create
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -46,13 +49,21 @@ jobs:
             echo "文件名含 \`aarch64\` / \`arm64\` 的包用于 ARM64 设备，其余为 x64。"
             echo "更多信息见项目 README 的「安装与签名说明」。"
           } > release-notes.md
+          # 幂等：已存在则更新说明，不存在则创建（正式版，非草稿）
           if gh release view "v${VERSION}" >/dev/null 2>&1; then
             echo "Release v${VERSION} 已存在，更新说明。"
             gh release edit "v${VERSION}" --title "ElectronScope v${VERSION}" --notes-file release-notes.md
           else
             gh release create "v${VERSION}" --title "ElectronScope v${VERSION}" --notes-file release-notes.md
           fi
-          gh release view "v${VERSION}" --json id,isDraft,url
+          # 取 release id（用 gh api + jq，避免 --json/--jq 组合的兼容问题）
+          id=$(gh api "repos/${GH_REPO}/releases/tags/v${VERSION}" --jq '.id')
+          if [ -z "$id" ] || [ "$id" = "null" ]; then
+            echo "::error::未能取得 Release id"
+            exit 1
+          fi
+          echo "release id=${id}"
+          echo "id=${id}" >> "$GITHUB_OUTPUT"
 
   build:
     name: 构建 (${{ matrix.name }})
@@ -98,11 +109,13 @@ jobs:
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev build-essential curl wget file \
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-      # 按 tag 关联已存在的正式 Release（不传 releaseId，避免跨 job 输出传递的脆弱性）
+      # 凭 releaseId 精确关联到 create-release 建的正式 Release（不靠 tag 猜测）
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          releaseId: ${{ needs.create-release.outputs.release_id }}
           tagName: ${{ github.ref_name }}
+          releaseName: "ElectronScope ${{ github.ref_name }}"
           releaseDraft: false
           args: ${{ matrix.args }}
