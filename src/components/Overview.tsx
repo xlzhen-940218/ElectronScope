@@ -16,10 +16,12 @@ export function Overview({
   apps,
   onOpen,
   onReveal,
+  onOpenAi,
 }: {
   apps: AppRecord[];
   onOpen: (a: AppRecord) => void;
   onReveal: (p: string) => void;
+  onOpenAi: (a: AppRecord) => void;
 }) {
   const t = useT();
   const totalSize = apps.reduce((s, a) => s + (a.sizeBytes ?? 0), 0);
@@ -111,7 +113,13 @@ export function Overview({
       </div>
 
       <div className="section-title">{t("overviewTop")}</div>
-      <AppTable apps={top} selectedId={null} onOpen={onOpen} onReveal={onReveal} />
+      <AppTable
+        apps={top}
+        selectedId={null}
+        onOpen={onOpen}
+        onReveal={onReveal}
+        onOpenAi={onOpenAi}
+      />
     </>
   );
 }

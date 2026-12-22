@@ -79,8 +79,22 @@ export function AppTable({
     : sorted.length;
   const slice = virtual ? sorted.slice(start, end) : sorted;
 
-  const Th = ({ k, label, num }: { k: SortKey; label: string; num?: boolean }) => (
-    <th className={"sortable" + (num ? " num" : "")} onClick={() => toggleSort(k)}>
+  const Th = ({
+    k,
+    label,
+    num,
+    width,
+  }: {
+    k: SortKey;
+    label: string;
+    num?: boolean;
+    width?: number;
+  }) => (
+    <th
+      className={"sortable" + (num ? " num" : "")}
+      style={width ? { width } : undefined}
+      onClick={() => toggleSort(k)}
+    >
       {label}
       <span className="arrow">{arrow(k)}</span>
     </th>
@@ -97,25 +111,23 @@ export function AppTable({
         }}
         onScroll={(e) => setScrollTop((e.target as HTMLDivElement).scrollTop)}
       >
-        <table>
+        <table className="fixed">
           <thead>
             <tr>
               <Th k="name" label={t("thName")} />
-              <Th k="publisher" label={t("thPublisher")} />
-              <Th k="appVersion" label={t("thAppVersion")} />
-              <Th k="electronVersion" label={t("thElectron")} />
-              <th>{t("thChromium")}</th>
-              <th>{t("thConfidence")}</th>
-              <Th k="sizeBytes" label={t("thSize")} num />
-              <Th k="memory" label={t("thMemory")} num />
-              <Th k="risk" label={t("thRisk")} num />
-              <th className="num">{t("reveal")}</th>
+              <Th k="publisher" label={t("thPublisher")} width={110} />
+              <Th k="appVersion" label={t("thAppVersion")} width={92} />
+              <Th k="electronVersion" label={t("thElectron")} width={92} />
+              <Th k="sizeBytes" label={t("thSize")} num width={86} />
+              <Th k="memory" label={t("thMemory")} num width={116} />
+              <Th k="risk" label={t("thRisk")} num width={104} />
+              <th style={{ width: 150 }}>{t("thAction")}</th>
             </tr>
           </thead>
           <tbody>
             {virtual && start > 0 && (
               <tr style={{ height: start * ROW_H }}>
-                <td colSpan={10} />
+                <td colSpan={8} />
               </tr>
             )}
             {slice.map((a) => {
@@ -126,14 +138,16 @@ export function AppTable({
                   className={selectedId === a.id ? "selected" : ""}
                   onClick={() => onOpen(a)}
                 >
-                  <td style={{ fontWeight: 600 }}>{a.name}</td>
-                  <td className="muted">{a.publisher ?? "-"}</td>
+                  <td style={{ fontWeight: 600 }} title={a.name}>
+                    {a.name}
+                  </td>
+                  <td className="muted" title={a.publisher ?? ""}>
+                    {a.publisher ?? "-"}
+                  </td>
                   <td className="mono">{a.appVersion ?? "-"}</td>
                   <td className="mono">
                     {a.electronVersion ?? <span className="muted">{t("verUnknown")}</span>}
                   </td>
-                  <td className="muted mono">{a.chromiumVersion ?? "-"}</td>
-                  <td className={"conf-" + a.confidence}>{a.confidence}</td>
                   <td className="num">{human(a.sizeBytes)}</td>
                   <td className="num">
                     {a.runtime ? (
@@ -158,21 +172,19 @@ export function AppTable({
                       {a.risk ? " " + a.risk.score : ""}
                     </span>
                   </td>
-                  <td className="row-actions num">
-                    {onOpenAi && (
-                      <button
-                        className="icon-btn"
-                        title={t("aiFind")}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenAi(a);
-                        }}
-                      >
-                        ⚡
-                      </button>
-                    )}
+                  <td className="row-actions">
                     <button
-                      className="icon-btn"
+                      className="btn sm"
+                      title={t("aiFind")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenAi?.(a);
+                      }}
+                    >
+                      平替
+                    </button>
+                    <button
+                      className="btn ghost sm"
                       title={t("reveal")}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -187,14 +199,14 @@ export function AppTable({
             })}
             {slice.length === 0 && (
               <tr>
-                <td colSpan={10} className="muted" style={{ textAlign: "center", padding: 32 }}>
+                <td colSpan={8} className="muted" style={{ textAlign: "center", padding: 32 }}>
                   {t("emptyHint")}
                 </td>
               </tr>
             )}
             {virtual && end < sorted.length && (
               <tr style={{ height: (sorted.length - end) * ROW_H }}>
-                <td colSpan={10} />
+                <td colSpan={8} />
               </tr>
             )}
           </tbody>

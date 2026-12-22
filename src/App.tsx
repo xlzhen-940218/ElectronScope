@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AiPage } from "./components/AiPage";
 import { AppTable } from "./components/AppTable";
 import { DetailDrawer } from "./components/DetailDrawer";
 import { Overview } from "./components/Overview";
@@ -156,6 +157,7 @@ export default function App() {
   const titles: Record<Tab, { title: string; sub: string }> = {
     overview: { title: t("pageOverview"), sub: t("subtitleOverview") },
     apps: { title: t("pageApps"), sub: t("subtitleApps") },
+    ai: { title: t("pageAi"), sub: t("subtitleAi") },
     risk: { title: t("pageRisk"), sub: t("subtitleRisk") },
     settings: { title: t("pageSettings"), sub: t("subtitleSettings") },
   };
@@ -188,7 +190,22 @@ export default function App() {
 
         <div className="page-body">
           {tab === "overview" && (
-            <Overview apps={filtered} onOpen={setSelected} onReveal={doReveal} />
+            <Overview
+              apps={filtered}
+              onOpen={(a) => {
+                setAiAutoOpen(false);
+                setSelected(a);
+              }}
+              onReveal={doReveal}
+              onOpenAi={(a) => {
+                setAiAutoOpen(true);
+                setSelected(a);
+              }}
+            />
+          )}
+
+          {tab === "ai" && settings && (
+            <AiPage apps={filtered} settings={settings} flash={flash} />
           )}
 
           {(tab === "apps" || tab === "risk") && (
@@ -231,7 +248,18 @@ export default function App() {
                   }}
                 />
               ) : (
-                <RiskView apps={riskSorted} onOpen={setSelected} onReveal={doReveal} />
+                <RiskView
+                  apps={riskSorted}
+                  onOpen={(a) => {
+                    setAiAutoOpen(false);
+                    setSelected(a);
+                  }}
+                  onReveal={doReveal}
+                  onOpenAi={(a) => {
+                    setAiAutoOpen(true);
+                    setSelected(a);
+                  }}
+                />
               )}
             </>
           )}

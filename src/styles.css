@@ -142,6 +142,10 @@ body {
 .nav-item:hover { background: var(--panel-2); color: var(--text); }
 .nav-item.active { background: var(--accent-weak); color: var(--accent); font-weight: 600; }
 .nav-item .ico { width: 18px; text-align: center; }
+.nav-group {
+  padding: 10px 12px 6px; font-size: 11px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
 .nav-item .count {
   margin-left: auto; font-size: var(--fs-xs); color: var(--muted);
   background: var(--panel-2); border: 1px solid var(--border);
@@ -227,6 +231,9 @@ button:focus-visible, .input:focus-visible, .select:focus-visible, .nav-item:foc
 .table-count { color: var(--muted); font-size: var(--fs-xs); margin-bottom: 8px; }
 .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-l); overflow: auto; max-height: calc(100vh - 260px); }
 table { width: 100%; border-collapse: collapse; }
+/* 固定列宽 + 单元格省略，杜绝横向溢出挤压名称列 */
+table.fixed { table-layout: fixed; }
+table.fixed td, table.fixed th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: var(--fs-s); }
 th {
   background: var(--panel-2); font-size: var(--fs-xs); letter-spacing: 0.04em;
@@ -239,7 +246,7 @@ tbody tr { cursor: pointer; transition: background 0.1s; }
 tbody tr:hover { background: var(--panel-2); }
 tbody tr.selected { background: var(--accent-weak); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
-.row-actions { white-space: nowrap; }
+.row-actions { white-space: nowrap; display: flex; gap: 6px; }
 .mono { font-variant-numeric: tabular-nums; }
 .tvis { height: 38px; } /* 虚拟滚动占位行高 */
 

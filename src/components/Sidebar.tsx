@@ -1,6 +1,6 @@
 import { useT } from "../lib/i18n";
 
-export type Tab = "overview" | "apps" | "risk" | "settings";
+export type Tab = "overview" | "apps" | "ai" | "risk" | "settings";
 
 /** 原子轨道品牌图标（与 app.png 同款意象的内联 SVG）。 */
 function AtomIcon({ size = 30 }: { size?: number }) {
@@ -37,6 +37,7 @@ export function Sidebar({
   const items: { key: Tab; label: string; ico: string; count?: number }[] = [
     { key: "overview", label: t("tabOverview"), ico: "◧" },
     { key: "apps", label: t("tabApps"), ico: "▤", count: appsCount },
+    { key: "ai", label: t("tabAi"), ico: "⚡" },
     { key: "risk", label: t("tabRisk"), ico: "⚠" },
     { key: "settings", label: t("tabSettings"), ico: "⚙" },
   ];
@@ -46,8 +47,12 @@ export function Sidebar({
         <AtomIcon />
         <div>
           <div className="name">ElectronScope</div>
+          <div className="muted" style={{ fontSize: 11 }}>
+            {t("appSubtitle")}
+          </div>
         </div>
       </div>
+      <div className="nav-group">{t("navMenu")}</div>
       {items.map((it) => (
         <button
           key={it.key}
