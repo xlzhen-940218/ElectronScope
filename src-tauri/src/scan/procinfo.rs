@@ -27,28 +27,27 @@ pub fn snapshot() -> Vec<ProcEntry> {
 
 /// 按 install_dir（前缀匹配，捕获同目录下的子进程/GPU/renderer）与
 /// main_executable（精确匹配）聚合运行时信息。
+/// 分隔符统一归一化为 `/` 再比较（Windows 采集路径含 `\`，Linux 为 `/`）。
 pub fn aggregate_for(
     entries: &[ProcEntry],
     install_dir: &std::path::Path,
     main_exe: Option<&std::path::Path>,
 ) -> (u32, u64, u64) {
+    let norm = |s: String| -> String { s.to_lowercase().replace('\\', "/") };
     // 尾部补分隔符，避免前缀误伤同级目录（如 app-3.4 与 app-3.4.13）
     let dir_prefix = format!(
-        "{}{}",
-        install_dir.to_string_lossy().to_lowercase(),
-        std::path::MAIN_SEPARATOR
+        "{}/",
+        norm(install_dir.to_string_lossy().into_owned()).trim_end_matches('/')
     );
-    let exe_match = main_exe.map(|p| p.to_string_lossy().to_lowercase());
+    let exe_match = main_exe.map(|p| norm(p.to_string_lossy().into_owned()));
 
     let mut count = 0u32;
     let mut ws = 0u64;
     let mut priv_bytes = 0u64;
     for e in entries {
-        let matched = e.exe_path.starts_with(&dir_prefix)
-            || exe_match
-                .as_deref()
-                .map(|m| e.exe_path == m)
-                .unwrap_or(false);
+        let path = norm(e.exe_path.clone());
+        let matched = path.starts_with(&dir_prefix)
+            || exe_match.as_deref().map(|m| path == m).unwrap_or(false);
         if matched {
             count += 1;
             ws += e.working_set;

@@ -27,31 +27,31 @@ jobs:
     outputs:
       release_id: ${{ steps.create.outputs.id }}
     steps:
-      - uses: actions/checkout@v5
-      - name: 读取版本号
-        id: ver
-        run: echo "version=$(jq -r .version src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
-      - name: 创建草稿 Release
+      - name: 创建草稿 Release（gh CLI，无 Node 依赖）
         id: create
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.ver.outputs.version }}
-          name: "ElectronScope v${{ steps.ver.outputs.version }}"
-          body: |
-            本机 Electron 应用盘点工具（全程只读，不修改/卸载/执行任何被扫描的程序，默认不联网）。
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          VERSION="${VERSION#v}"
+          cat > release-notes.md <<'EOF'
+          本机 Electron 应用盘点工具（全程只读，不修改/卸载/执行任何被扫描的程序，默认不联网）。
 
-            ⚠️ **安装前请阅读并确认以下风险提示——继续下载/安装即表示你已了解并接受：**
+          ⚠️ **安装前请阅读并确认以下风险提示——继续下载/安装即表示你已了解并接受：**
 
-            安装包未经 Apple / Microsoft 官方开发者签名认证，系统可能阻止首次运行：
+          安装包未经 Apple / Microsoft 官方开发者签名认证，系统可能阻止首次运行：
 
-            - **Windows**：首次运行弹出「Windows 已保护你的电脑」→ 更多信息 → 仍要运行。
-              x64 与 arm64 安装包均已提供。
-            - **Linux**：deb / rpm 直接安装；AppImage 需 `chmod +x` 后运行。
+          - **Windows**：首次运行弹出「Windows 已保护你的电脑」→ 更多信息 → 仍要运行。
+            x64 与 arm64 安装包均已提供。
+          - **Linux**：deb / rpm 直接安装；AppImage 需 `chmod +x` 后运行。
 
-            文件名含 `aarch64` / `arm64` 的包用于 ARM64 设备，其余为 x64。
-            更多信息见项目 README 的「安装与签名说明」。
-          draft: true
-          prerelease: false
+          文件名含 `aarch64` / `arm64` 的包用于 ARM64 设备，其余为 x64。
+          更多信息见项目 README 的「安装与签名说明」。
+          EOF
+          gh release create "v${VERSION}" --draft \
+            --title "ElectronScope v${VERSION}" --notes-file release-notes.md
+          id=$(gh release view "v${VERSION}" --json id --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
 
   build:
     name: 构建 (${{ matrix.name }})
