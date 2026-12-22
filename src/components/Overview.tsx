@@ -62,6 +62,9 @@ export function Overview({
   ];
 
   const top = [...apps].sort((a, b) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0)).slice(0, 5);
+  const running = apps.filter((a) => a.runtime);
+  const runtimeTotal = running.reduce((s, a) => s + (a.runtime?.privateBytes ?? 0), 0);
+  const runtimeProcs = running.reduce((s, a) => s + (a.runtime?.processCount ?? 0), 0);
 
   return (
     <>
@@ -86,6 +89,15 @@ export function Overview({
         <div className="card stat">
           <div className="n">{human(totalSize)}</div>
           <div className="l">{t("overviewSize")}</div>
+        </div>
+        <div className="card stat">
+          <div className="n">{running.length > 0 ? human(runtimeTotal) : "-"}</div>
+          <div className="l">{t("runtimeTotal")}</div>
+          <div className="d">
+            {running.length > 0
+              ? `${running.length} ${t("overviewApps")} · ${runtimeProcs} ${t("procCountShort")}`
+              : t("notRunning")}
+          </div>
         </div>
       </div>
 

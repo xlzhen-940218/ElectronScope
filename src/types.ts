@@ -55,6 +55,13 @@ export interface RiskAssessment {
   vulns: VulnHit[];
 }
 
+/** 运行时占用快照（扫描时刻采样；应用未运行 = null） */
+export interface RuntimeInfo {
+  processCount: number;
+  workingSetBytes: number;
+  privateBytes: number;
+}
+
 export interface AppRecord {
   id: string;
   name: string;
@@ -75,6 +82,7 @@ export interface AppRecord {
   confidence: Confidence;
   isElectron: boolean;
   risk: RiskAssessment | null;
+  runtime: RuntimeInfo | null;
   notes: string[];
 }
 

@@ -96,6 +96,18 @@ pub enum RiskLevel {
     Unknown,
 }
 
+/// 运行时占用快照（扫描时刻采样；只读统计，不干预进程）。
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeInfo {
+    /// 该应用当前运行的进程数（主进程 + GPU/renderer 等子进程）
+    pub process_count: u32,
+    /// 工作集合计（字节）
+    pub working_set_bytes: u64,
+    /// 私有内存合计（字节；Linux 上为 RSS）
+    pub private_bytes: u64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RiskReason {
@@ -153,6 +165,9 @@ pub struct AppRecord {
     pub confidence: Confidence,
     pub is_electron: bool,
     pub risk: Option<RiskAssessment>,
+    /// 运行中进程内存占用（应用未运行时为 None）
+    #[serde(default)]
+    pub runtime: Option<RuntimeInfo>,
     pub notes: Vec<String>,
 }
 

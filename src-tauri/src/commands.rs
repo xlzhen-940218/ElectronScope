@@ -286,6 +286,12 @@ pub async fn ai_suggest_alternatives(
             .electron_version
             .clone()
             .unwrap_or_else(|| "未识别".into()),
+        disk_usage_mb: app.size_bytes.map(|b| b / (1024 * 1024)),
+        memory_usage_mb: app
+            .runtime
+            .as_ref()
+            .map(|r| r.private_bytes / (1024 * 1024)),
+        process_count: app.runtime.as_ref().map(|r| r.process_count),
     };
     let lang = lang.unwrap_or_else(|| {
         let l = s.language.as_str();

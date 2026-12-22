@@ -279,6 +279,7 @@ mod tests {
             confidence: crate::model::Confidence::Confirmed,
             is_electron: true,
             risk: None,
+            runtime: None,
             notes: Vec::new(),
         }
     }

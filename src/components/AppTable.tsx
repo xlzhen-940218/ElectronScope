@@ -3,7 +3,14 @@ import { human } from "../lib/api";
 import { useT } from "../lib/i18n";
 import type { AppRecord } from "../types";
 
-type SortKey = "name" | "publisher" | "appVersion" | "electronVersion" | "sizeBytes" | "risk";
+type SortKey =
+  | "name"
+  | "publisher"
+  | "appVersion"
+  | "electronVersion"
+  | "sizeBytes"
+  | "memory"
+  | "risk";
 const ROW_H = 38;
 const VIRTUAL_THRESHOLD = 200;
 const OVERSCAN = 8;
@@ -40,6 +47,8 @@ export function AppTable({
           return a.electronVersion ?? "";
         case "sizeBytes":
           return a.sizeBytes ?? 0;
+        case "memory":
+          return a.runtime?.privateBytes ?? -1;
         case "risk":
           return a.risk?.score ?? -1;
       }
@@ -96,6 +105,7 @@ export function AppTable({
               <th>{t("thChromium")}</th>
               <th>{t("thConfidence")}</th>
               <Th k="sizeBytes" label={t("thSize")} num />
+              <Th k="memory" label={t("thMemory")} num />
               <Th k="risk" label={t("thRisk")} num />
               <th className="num">{t("reveal")}</th>
             </tr>
@@ -103,7 +113,7 @@ export function AppTable({
           <tbody>
             {virtual && start > 0 && (
               <tr style={{ height: start * ROW_H }}>
-                <td colSpan={9} />
+                <td colSpan={10} />
               </tr>
             )}
             {slice.map((a) => {
@@ -123,6 +133,19 @@ export function AppTable({
                   <td className="muted mono">{a.chromiumVersion ?? "-"}</td>
                   <td className={"conf-" + a.confidence}>{a.confidence}</td>
                   <td className="num">{human(a.sizeBytes)}</td>
+                  <td className="num">
+                    {a.runtime ? (
+                      <span title={`${t("procCount", { n: a.runtime.processCount })}`}>
+                        {human(a.runtime.privateBytes)}
+                        <span className="muted" style={{ fontSize: 11 }}>
+                          {" "}
+                          ×{a.runtime.processCount}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="muted">{t("notRunning")}</span>
+                    )}
+                  </td>
                   <td>
                     <span className={"badge b-" + lvl}>
                       {lvl}
@@ -146,14 +169,14 @@ export function AppTable({
             })}
             {slice.length === 0 && (
               <tr>
-                <td colSpan={9} className="muted" style={{ textAlign: "center", padding: 32 }}>
+                <td colSpan={10} className="muted" style={{ textAlign: "center", padding: 32 }}>
                   {t("emptyHint")}
                 </td>
               </tr>
             )}
             {virtual && end < sorted.length && (
               <tr style={{ height: (sorted.length - end) * ROW_H }}>
-                <td colSpan={9} />
+                <td colSpan={10} />
               </tr>
             )}
           </tbody>

@@ -5,6 +5,7 @@ pub mod binary;
 pub mod cache;
 pub mod collectors;
 pub mod detector;
+pub mod procinfo;
 
 use crate::model::{
     stable_id, AppRecord, Arch, Confidence, Evidence, EvidenceKind, InstallSource, Platform,
@@ -225,6 +226,7 @@ fn enrich(c: Candidate, cancel: &AtomicBool) -> Option<AppRecord> {
         confidence: det.confidence,
         is_electron: det.is_electron,
         risk: None,
+        runtime: None,
         notes,
     })
 }
@@ -385,7 +387,26 @@ pub fn run(options: &ScanOptions, reporter: &dyn Reporter) -> Vec<AppRecord> {
         current: None,
     });
 
-    let merged = dedupe(records);
+    let mut merged = dedupe(records);
+
+    // 运行时内存占用：一次全量快照，按 install_dir 前缀 / 主 exe 匹配聚合。
+    // 应用未运行 → runtime = None；快照失败静默跳过（该数据是尽力而为的增强信息）。
+    let procs = procinfo::snapshot();
+    for a in merged.iter_mut() {
+        if procs.is_empty() {
+            break;
+        }
+        let (count, ws, private) =
+            procinfo::aggregate_for(&procs, &a.install_dir, a.main_executable.as_deref());
+        if count > 0 {
+            a.runtime = Some(crate::model::RuntimeInfo {
+                process_count: count,
+                working_set_bytes: ws,
+                private_bytes: private,
+            });
+        }
+    }
+
     reporter.progress(ScanProgress {
         scan_id: String::new(),
         phase: ScanPhase::Done,
@@ -423,7 +444,7 @@ mod smoke {
                 confirmed += 1;
             }
             println!(
-                "  [{:?}] {} | app={} electron={} chromium={} arch={:?} {} {}",
+                "  [{:?}] {} | app={} electron={} chromium={} arch={:?} disk={} mem={} procs={} {}",
                 a.confidence,
                 a.name,
                 a.app_version.as_deref().unwrap_or("-"),
@@ -431,6 +452,11 @@ mod smoke {
                 a.chromium_version.as_deref().unwrap_or("-"),
                 a.arch,
                 crate::report::human(a.size_bytes.unwrap_or(0)),
+                a.runtime
+                    .as_ref()
+                    .map(|rt| crate::report::human(rt.private_bytes))
+                    .unwrap_or_else(|| "-".into()),
+                a.runtime.as_ref().map(|rt| rt.process_count).unwrap_or(0),
                 a.risk
                     .as_ref()
                     .map(|r| format!(

@@ -195,13 +195,23 @@ pub fn cache_get(cache_key: &str) -> Option<Vec<Suggestion>> {
 
 // ---- 请求与解析 ----
 
-/// 应用侧仅暴露这四个字段给模型（PLAN §8.3）。
+/// 发送给模型的少量应用信息：名称/版本/平台/Electron 版本 + 资源占用。
+/// 占用数据不含路径/用户名等隐私字段（PLAN §8.3 的隐私边界保持不变）。
 #[derive(Debug, Clone, Serialize)]
 pub struct AppBrief {
     pub name: String,
     pub version: String,
     pub platform: String,
     pub electron_version: String,
+    /// 磁盘占用 MB
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disk_usage_mb: Option<u64>,
+    /// 运行中内存占用 MB（应用未运行 = None）
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub memory_usage_mb: Option<u64>,
+    /// 运行中进程数
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub process_count: Option<u32>,
 }
 
 fn system_prompt(lang: &str) -> String {
@@ -211,19 +221,29 @@ fn system_prompt(lang: &str) -> String {
         "用中文回答。"
     };
     format!(
-        "你是桌面软件专家，为用户提供非 Electron（或更轻量）的替代软件建议。\
+        "你是桌面软件顾问。用户在用 Electron 应用（此类应用普遍磁盘与内存占用偏大），\
+你的核心任务是推荐【功能等价、资源占用明显更轻】的替代软件——原生实现或更轻框架均可，优先非 Electron。\
 必须只输出一个 JSON 数组，不要任何解释文字或 Markdown 代码块。数组元素字段：\
-name(软件名)、vendor(厂商)、platforms(字符串数组)、isElectron(布尔)、why(推荐理由，100字内)、\
-migrationEffort(\"low\"|\"medium\"|\"high\")、caveats(注意事项，可为空串)。\
+name(软件名)、vendor(厂商)、platforms(字符串数组)、isElectron(布尔，替代品是否也基于 Electron，优先推荐 false)、\
+why(推荐理由，必须说明相对原应用的资源占用优势预期；不确定具体占用时用\"通常更轻\"等定性表述，禁止编造具体数字)、\
+migrationEffort(\"low\"|\"medium\"|\"high\")、caveats(注意事项；若原应用的 Electron 版本已停止安全更新，在此用一句带过提醒)。\
 最多 8 条，按匹配度排序。不得编造下载链接；不得建议明显不维护的软件。{lang_line}"
     )
 }
 
 fn user_prompt(app: &AppBrief) -> String {
-    format!(
+    let mut s = format!(
         "应用：{}\n应用版本：{}\n平台：{}\nElectron 版本：{}",
         app.name, app.version, app.platform, app.electron_version
-    )
+    );
+    if let Some(d) = app.disk_usage_mb {
+        s.push_str(&format!("\n磁盘占用：{d} MB"));
+    }
+    match (app.memory_usage_mb, app.process_count) {
+        (Some(m), Some(c)) => s.push_str(&format!("\n运行时内存：{m} MB（{c} 个进程）")),
+        _ => s.push_str("\n运行时内存：当前未运行"),
+    }
+    s
 }
 
 fn build_body(model: &str, app: &AppBrief, lang: &str, json_mode: bool) -> serde_json::Value {
@@ -550,18 +570,33 @@ mod tests {
     }
 
     #[test]
-    fn prompt_has_no_paths() {
+    fn prompt_has_no_paths_and_includes_usage() {
         let app = AppBrief {
             name: "SomeApp".into(),
             version: "1.2.3".into(),
             platform: "windows".into(),
             electron_version: "28.0.0".into(),
+            disk_usage_mb: Some(700),
+            memory_usage_mb: Some(350),
+            process_count: Some(6),
         };
         let u = user_prompt(&app);
         assert!(!u.contains('\\'), "用户提示词不得包含路径");
         assert!(!u.contains("C:"));
         assert!(!u.contains("xiong"), "不得包含用户名");
         assert!(u.contains("SomeApp"));
+        assert!(u.contains("700 MB"), "占用数据应进入提示词");
+        assert!(u.contains("350 MB"));
+        // 未运行时不编造内存数据
+        let idle = AppBrief {
+            disk_usage_mb: Some(700),
+            memory_usage_mb: None,
+            process_count: None,
+            ..app
+        };
+        let u2 = user_prompt(&idle);
+        assert!(u2.contains("未运行"));
+        assert!(!u2.contains("MB（"));
     }
 
     #[test]

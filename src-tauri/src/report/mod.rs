@@ -36,9 +36,16 @@ fn csv_cell(s: &str) -> String {
 
 pub fn render_csv(apps: &[AppRecord]) -> String {
     let mut out = String::new();
-    out.push_str("name,publisher,appVersion,electronVersion,chromiumVersion,nodeVersion,arch,confidence,source,riskScore,riskLevel,sizeBytes,installDir\n");
+    out.push_str("name,publisher,appVersion,electronVersion,chromiumVersion,nodeVersion,arch,confidence,source,riskScore,riskLevel,sizeBytes,runtimeMemoryMB,runtimeProcesses,installDir\n");
     for a in apps {
         let risk = a.risk.as_ref();
+        let (runtime_mem, runtime_procs) = match a.runtime.as_ref() {
+            Some(r) => (
+                (r.private_bytes / (1024 * 1024)).to_string(),
+                r.process_count.to_string(),
+            ),
+            None => (String::new(), String::new()),
+        };
         let row = [
             &a.name,
             a.publisher.as_deref().unwrap_or(""),
@@ -54,6 +61,8 @@ pub fn render_csv(apps: &[AppRecord]) -> String {
                 .map(|r| format!("{:?}", r.level).to_lowercase())
                 .unwrap_or_default(),
             &a.size_bytes.map(|s| s.to_string()).unwrap_or_default(),
+            &runtime_mem,
+            &runtime_procs,
             &a.install_dir.to_string_lossy(),
         ];
         out.push_str(
@@ -84,14 +93,25 @@ pub fn render_html(apps: &[AppRecord]) -> String {
         }
     }
     let mut rows = String::new();
+    let mut runtime_total: u64 = 0;
+    let mut runtime_apps = 0usize;
     for a in apps {
+        if let Some(rt) = a.runtime.as_ref() {
+            runtime_total += rt.private_bytes;
+            runtime_apps += 1;
+        }
         let r = a.risk.as_ref();
         let lvl = r
             .map(|x| format!("{:?}", x.level).to_lowercase())
             .unwrap_or("unknown".into());
         let score = r.map(|x| x.score.to_string()).unwrap_or("-".into());
+        let mem = a
+            .runtime
+            .as_ref()
+            .map(|rt| human(rt.private_bytes))
+            .unwrap_or_else(|| "-".into());
         rows.push_str(&format!(
-            "<tr class=\"lvl-{lvl}\"><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td class=\"num\">{}</td><td class=\"badge b-{lvl}\">{lvl}</td><td class=\"num\">{score}</td></tr>",
+            "<tr class=\"lvl-{lvl}\"><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td class=\"num\">{}</td><td class=\"num\">{mem}</td><td class=\"badge b-{lvl}\">{lvl}</td><td class=\"num\">{score}</td></tr>",
             esc(&a.name),
             esc(a.publisher.as_deref().unwrap_or("")),
             esc(a.app_version.as_deref().unwrap_or("")),
@@ -117,13 +137,16 @@ th,td{{padding:10px 12px;text-align:left;border-bottom:1px solid #f0f0f0}}th{{ba
 <main><div class=\"cards\"><div class=\"card\"><div class=\"n\">{total}</div><div>应用总数</div></div>\
 <div class=\"card\"><div class=\"n\">{}</div><div>Critical</div></div>\
 <div class=\"card\"><div class=\"n\">{}</div><div>High</div></div>\
-<div class=\"card\"><div class=\"n\">{}</div><div>Medium</div></div></div>\
-<table><thead><tr><th>名称</th><th>厂商</th><th>应用版本</th><th>Electron</th><th>Chromium</th><th>置信度</th><th>大小</th><th>风险</th><th>分数</th></tr></thead>\
+<div class=\"card\"><div class=\"n\">{}</div><div>Medium</div></div>\
+<div class=\"card\"><div class=\"n\">{runtime_mem_total}</div><div>运行中内存（{runtime_apps} 个应用）</div></div></div>\
+<table><thead><tr><th>名称</th><th>厂商</th><th>应用版本</th><th>Electron</th><th>Chromium</th><th>置信度</th><th>大小</th><th>内存</th><th>风险</th><th>分数</th></tr></thead>\
 <tbody>{rows}</tbody></table></main>\
 <footer>ElectronScope v{ver} · 风险库 {db} · 本文件自包含，可离线打开</footer></body></html>",
         level_count.get("critical").unwrap_or(&0),
         level_count.get("high").unwrap_or(&0),
         level_count.get("medium").unwrap_or(&0),
+        runtime_mem_total = human(runtime_total),
+        runtime_apps = runtime_apps,
         ver = env!("CARGO_PKG_VERSION"),
         db = crate::risk::riskdb::load().info().data_version,
     )

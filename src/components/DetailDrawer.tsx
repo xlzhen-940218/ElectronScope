@@ -92,6 +92,20 @@ export function DetailDrawer({
               <span className="mono">{app.nodeVersion ?? "-"}</span>
               <b>{t("kvSize")}</b>
               <span>{human(app.sizeBytes)}</span>
+              <b>{t("thMemory")}</b>
+              <span>
+                {app.runtime ? (
+                  <>
+                    {human(app.runtime.privateBytes)}{" "}
+                    <span className="muted">
+                      ({t("procCount", { n: app.runtime.processCount })} · WS{" "}
+                      {human(app.runtime.workingSetBytes)})
+                    </span>
+                  </>
+                ) : (
+                  <span className="muted">{t("notRunning")}</span>
+                )}
+              </span>
               <b>{t("kvInstallDir")}</b>
               <PathRow p={app.installDir} />
               {app.mainExecutable && (
