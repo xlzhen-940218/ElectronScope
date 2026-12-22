@@ -14,7 +14,17 @@ const EFFORT_CLASS: Record<string, string> = {
   high: "effort-high",
 };
 
-/** AI 替代品面板：免责置顶、发送前确认、骨架屏、结果卡片化（纯文本不渲染链接）。 */
+function platformIcon(p: string): string {
+  const s = p.toLowerCase();
+  if (s.includes("win")) return "⊞";
+  if (s.includes("mac") || s.includes("ios")) return "";
+  if (s.includes("lin")) return "🐧";
+  if (s.includes("android")) return "🤖";
+  if (s.includes("web")) return "🌐";
+  return "•";
+}
+
+/** AI 平替面板：一键发起、骨架屏、紧凑图标化结果（纯文本不渲染链接）。 */
 export function AiPanel({
   app,
   settings,
@@ -24,7 +34,7 @@ export function AiPanel({
   app: AppRecord;
   settings: Settings | null;
   flash: (m: string) => void;
-  /** 从表格 ⚡ 进入时自动发起一次请求（仍会弹确认） */
+  /** 从表格 ⚡ / 页面进入时自动发起一次 */
   autoTrigger?: boolean;
 }) {
   const t = useT();
@@ -34,23 +44,11 @@ export function AiPanel({
 
   const configured = !!settings?.aiBaseUrl && !!settings?.aiModel;
 
-  const askAi = async (force: boolean) => {
+  const request = async (force: boolean) => {
     if (!configured) {
       flash(t("aiNeedConfig"));
       return;
     }
-    const text = t("aiConfirmText", {
-      name: app.name,
-      ver: app.appVersion ?? "-",
-      platform: app.platform,
-      ev: app.electronVersion ?? "-",
-      url: settings!.aiBaseUrl,
-    });
-    if (!window.confirm(`${t("aiConfirmTitle")}\n\n${text}`)) return;
-    await request(force);
-  };
-
-  const request = async (force: boolean) => {
     setBusy(true);
     try {
       const lang = settings?.language === "en" ? "en" : "zh";
@@ -62,7 +60,7 @@ export function AiPanel({
     }
   };
 
-  // ⚡ 入口：挂载时自动发起一次（确认弹窗照常出现）
+  // ⚡ 入口：挂载时自动发起一次
   useEffect(() => {
     if (autoTrigger && !triggered.current && configured) {
       triggered.current = true;
@@ -73,19 +71,21 @@ export function AiPanel({
 
   return (
     <div>
-      <div className="muted" style={{ fontSize: 13, marginBottom: 8 }}>
-        {t("aiIntro")}
-      </div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <button className="btn sm" onClick={() => askAi(false)} disabled={busy}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
+        <button className="btn sm primary" onClick={() => request(false)} disabled={busy}>
           {t("aiFind")}
         </button>
         {ai && !busy && (
-          <button className="btn ghost sm" onClick={() => askAi(true)}>
+          <button className="btn ghost sm" onClick={() => request(true)}>
             {t("aiRefresh")}
           </button>
         )}
-        {busy && <span className="muted">{t("aiLoading")}</span>}
+        {busy && (
+          <>
+            <span className="spin" style={{ color: "var(--accent)" }} />
+            <span className="muted">{t("aiLoading")}</span>
+          </>
+        )}
       </div>
 
       {ai && <div className="ai-disclaimer">⚠ {t("aiDisclaimer")}</div>}
@@ -102,16 +102,22 @@ export function AiPanel({
         <div className="ai-card" key={i}>
           <div className="head">
             <span className="name">{s.name}</span>
-            {s.vendor && <span className="muted">{s.vendor}</span>}
-            <span className={"badge " + (s.isElectron ? "b-high" : "b-low")}>
-              {s.isElectron ? t("aiIsElectron") : t("aiNotElectron")}
+            {s.vendor && <span className="muted" style={{ fontSize: 12 }}>{s.vendor}</span>}
+            <span
+              className={"badge " + (s.isElectron ? "b-high" : "b-low")}
+              title={s.isElectron ? t("aiIsElectron") : t("aiNative")}
+            >
+              {s.isElectron ? "Electron" : t("aiNative")}
             </span>
-            <span className={"effort " + (EFFORT_CLASS[s.migrationEffort] ?? "effort-medium")}>
+            <span
+              className={"effort " + (EFFORT_CLASS[s.migrationEffort] ?? "effort-medium")}
+              title={t(EFFORT_KEY[s.migrationEffort] ?? "effortMedium")}
+            >
               {t(EFFORT_KEY[s.migrationEffort] ?? "effortMedium")}
             </span>
-          </div>
-          <div className="head" style={{ marginTop: 6 }}>
-            <span className="tag">{t("aiPlatforms")}: {s.platforms.join(", ") || "-"}</span>
+            <span className="row-actions" style={{ marginLeft: "auto" }}>
+              {[...new Set(s.platforms.map(platformIcon))].join(" ")}
+            </span>
           </div>
           {s.why && <div className="why">{s.why}</div>}
           {s.caveats && <div className="caveat">⚠ {s.caveats}</div>}

@@ -4,7 +4,7 @@ import { useT } from "../lib/i18n";
 import type { AppRecord, Settings } from "../types";
 import { AiPanel } from "./AiPanel";
 
-/** AI 平替页：选应用 → 占用摘要 → 平替建议。 */
+/** AI 平替页：选应用 → 图标化占用摘要 → 平替建议。 */
 export function AiPage({
   apps,
   settings,
@@ -24,46 +24,37 @@ export function AiPage({
   );
   const app = sorted.find((a) => a.id === appId) ?? sorted[0] ?? null;
 
+  const memChip = (a: AppRecord) =>
+    a.runtime
+      ? `🧠 ${human(a.runtime.privateBytes)} ×${a.runtime.processCount}`
+      : a.estMemoryBytes
+        ? `🧠 ≈ ${human(a.estMemoryBytes)}`
+        : `🧠 ${t("notRunning")}`;
+
   return (
     <>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h3>{t("pageAi")}</h3>
-        <div className="row">
-          <label>{t("aiPickApp")}</label>
-          <select
-            className="select"
-            style={{ width: "100%" }}
-            value={app?.id ?? ""}
-            onChange={(e) => setAppId(e.target.value)}
-          >
-            {sorted.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} · {human(a.sizeBytes)}
-                {a.runtime ? ` · ${human(a.runtime.privateBytes)}` : ""}
-              </option>
-            ))}
-          </select>
-          <div className="hint">{t("aiPickHint")}</div>
-        </div>
+      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 16 }}>
+        <select
+          className="select"
+          style={{ minWidth: 280 }}
+          value={app?.id ?? ""}
+          onChange={(e) => setAppId(e.target.value)}
+        >
+          {sorted.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name} · 💾 {human(a.sizeBytes)}
+            </option>
+          ))}
+        </select>
         {app && (
-          <div className="kv-mini">
-            <b>{t("kvAppVersion")}</b>
-            <span className="mono">{app.appVersion ?? "-"}</span>
-            <b>{t("kvElectronVersion")}</b>
-            <span className="mono">
-              {app.electronVersion ?? <span className="muted">{t("verUnknown")}</span>}
-            </span>
-            <b>{t("kvSize")}</b>
-            <span>{human(app.sizeBytes)}</span>
-            <b>{t("thMemory")}</b>
-            <span>
-              {app.runtime
-                ? `${human(app.runtime.privateBytes)} (${t("procCount", { n: app.runtime.processCount })})`
-                : app.estMemoryBytes
-                  ? `≈ ${human(app.estMemoryBytes)} (${t("memEstTag")})`
-                  : t("notRunning")}
-            </span>
-          </div>
+          <>
+            <span className="tag" title={t("kvSize")}>💾 {human(app.sizeBytes)}</span>
+            <span className="tag" title={t("thMemory")}>{memChip(app)}</span>
+            {app.electronVersion && (
+              <span className="tag" title={t("kvElectronVersion")}>🔷 Electron {app.electronVersion}</span>
+            )}
+            <span className="tag" title={t("kvAppVersion")}>v {app.appVersion ?? "-"}</span>
+          </>
         )}
       </div>
 
