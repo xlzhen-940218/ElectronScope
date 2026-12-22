@@ -24,41 +24,40 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    outputs:
-      release_id: ${{ steps.create.outputs.id }}
     steps:
       - name: 创建正式 Release（gh CLI，无 Node 依赖）
-        id: create
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
           VERSION="${VERSION#v}"
-          cat > release-notes.md <<'EOF'
-          本机 Electron 应用盘点工具（全程只读，不修改/卸载/执行任何被扫描的程序，默认不联网）。
-
-          ⚠️ **安装前请阅读并确认以下风险提示——继续下载/安装即表示你已了解并接受：**
-
-          安装包未经 Apple / Microsoft 官方开发者签名认证，系统可能阻止首次运行：
-
-          - **Windows**：首次运行弹出「Windows 已保护你的电脑」→ 更多信息 → 仍要运行。
-            x64 与 arm64 安装包均已提供。
-          - **Linux**：deb / rpm 直接安装；AppImage 需 `chmod +x` 后运行。
-
-          文件名含 `aarch64` / `arm64` 的包用于 ARM64 设备，其余为 x64。
-          更多信息见项目 README 的「安装与签名说明」。
-          EOF
+          {
+            echo "本机 Electron 应用盘点工具（全程只读，不修改/卸载/执行任何被扫描的程序，默认不联网）。"
+            echo
+            echo "⚠️ **安装前请阅读并确认以下风险提示——继续下载/安装即表示你已了解并接受：**"
+            echo
+            echo "安装包未经 Apple / Microsoft 官方开发者签名认证，系统可能阻止首次运行："
+            echo
+            echo "- **Windows**：首次运行弹出「Windows 已保护你的电脑」→ 更多信息 → 仍要运行。x64 与 arm64 安装包均已提供。"
+            echo "- **Linux**：deb / rpm 直接安装；AppImage 需 \`chmod +x\` 后运行。"
+            echo
+            echo "文件名含 \`aarch64\` / \`arm64\` 的包用于 ARM64 设备，其余为 x64。"
+            echo "更多信息见项目 README 的「安装与签名说明」。"
+          } > release-notes.md
           if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            gh release edit "v${VERSION}" --title "ElectronScope v${VERSION}" --notes-file release-notes.md --latest
+            echo "Release v${VERSION} 已存在，更新说明。"
+            gh release edit "v${VERSION}" --title "ElectronScope v${VERSION}" --notes-file release-notes.md
           else
-            gh release create "v${VERSION}" --title "ElectronScope v${VERSION}" --notes-file release-notes.md --latest
+            gh release create "v${VERSION}" --title "ElectronScope v${VERSION}" --notes-file release-notes.md
           fi
-          id=$(gh release view "v${VERSION}" --json id --jq .id)
-          echo "id=$id" >> "$GITHUB_OUTPUT"
+          gh release view "v${VERSION}" --json id,isDraft,url
 
   build:
     name: 构建 (${{ matrix.name }})
+    # 依赖 create-release 完成（保证 Release 已存在，tauri-action 按 tag 能找到它），
+    # 但不使用它的输出——跨 job 输出传递曾导致 releaseId 为空、附件静默不上传。
     needs: create-release
     permissions:
       contents: write
@@ -99,9 +98,11 @@ jobs:
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev build-essential curl wget file \
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      # 按 tag 关联已存在的正式 Release（不传 releaseId，避免跨 job 输出传递的脆弱性）
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          releaseId: ${{ needs.create-release.outputs.release_id }}
+          tagName: ${{ github.ref_name }}
+          releaseDraft: false
           args: ${{ matrix.args }}
