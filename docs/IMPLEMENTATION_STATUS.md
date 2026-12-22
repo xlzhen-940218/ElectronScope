@@ -104,14 +104,13 @@ GitHub Desktop  3.4.13 electron=32.1.2   chromium=128.0.6613.162  critical(85)  
   MSIX PowerShell 与补扫并行。真机：采集 30–48s → **2.0s**，全量扫描 **2.2s**
   （PLAN §13.3 指标 <30s 达标）。
 
-## CI / 发布（GitHub Actions）
+## 发布（GitHub Actions）
 
-- `.github/workflows/ci.yml`：三平台矩阵（ubuntu/macos/windows）× fmt/clippy(-D warnings)/
-  test/release 构建 + 前端 tsc+vite + Windows GUI 冒烟。**mac/linux 采集器首次参与编译**
-  （此前 `cfg` 排除未验证，CI 是 T07/T08 的编译验证腿；另已在 WSL Debian 13 真机
-  跑通 ubuntu 同款验证与冒烟，见下）。
-- `.github/workflows/release.yml`：推 `v*` 标签 → tauri-action 三平台安装包 →
-  **draft Release**（人工核对后 Publish）。`bundle.active` 已改 `true`。
+- `.github/workflows/release.yml`（唯一工作流，CI 已按需移除）：推 `v*` 标签 →
+  独立 job 用 `gh` CLI 创建**正式 Release（非草稿，自动发布）** → 四平台矩阵
+  （Windows x64 NSIS+MSI、Windows arm64 NSIS、Linux x64/arm64 deb+rpm+AppImage）
+  用 tauri-action 构建并凭 releaseId 上传附件（避免并发建 Release 的 already_exists 竞态）。
+  `bundle.active` 已改 `true`。
 - ⚠️ **踩坑记录**：release 产物必须 `--features custom-protocol`，否则前端不内嵌、
   窗口连 devUrl 报"localhost 拒绝连接"。CI/发布工作流与 `tauri build` 均已带上；
   本机裸 `cargo build --release` 时注意。

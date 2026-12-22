@@ -70,22 +70,20 @@ npm run icon
 - 本工具**全程只读**：不卸载、不修改、不删除、不执行任何被扫描的程序；默认不联网。
 - 企业 / 正式分发建议用受信任的 Developer ID 证书重新签名并公证。
 
-## CI / 发布
+## 发布
 
-- **CI**（`.github/workflows/ci.yml`，push/PR 触发）：三平台矩阵跑 `cargo fmt --check`、
-  `cargo clippy --all-targets -- -D warnings`、`cargo test`、前端 tsc+vite；
-  Windows 额外做 release exe 启动冒烟。
-- **发布**（`.github/workflows/release.yml`，推送 `v*` 标签触发）：tauri-action 三平台
-  构建安装包（Windows NSIS+MSI / macOS dmg / Linux deb+rpm+AppImage），产出
-  **draft Release**，到 Releases 页核对后手动 Publish。安装包未签名，
-  SmartScreen/Gatekeeper 提示属预期（PLAN R6）；证书就绪后补 secrets 即可签名。
+- **Release**（`.github/workflows/release.yml`，推送 `v*` 标签触发）：gh CLI 创建
+  **正式 Release（自动发布，无需手动 Publish）**，随后 tauri-action 四平台构建安装包并
+  自动挂载：Windows x64（NSIS+MSI）、Windows arm64（NSIS）、Linux x64 / arm64
+  （deb+rpm+AppImage）。安装包未签名，SmartScreen 提示属预期（PLAN R6）；证书就绪后
+  补 secrets 即可签名。
 - ⚠️ **本机构建注意**：release 产物必须带 `custom-protocol` feature
   （`cargo build --release --features custom-protocol`），否则前端资源不内嵌、
   窗口会去连 devUrl（localhost:5173）报"无法访问"。`npm run tauri build` 会自动带上。
 
 ```bash
 # 发布一个版本
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.2.1 && git push origin v0.2.1
 ```
 
 ## 目录结构
