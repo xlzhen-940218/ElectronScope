@@ -543,6 +543,25 @@ pub fn test_connection(base_url: &str, model: &str, timeout_secs: u64) -> Result
 mod tests {
     use super::*;
 
+    /// 真实凭据库回归（keyring v3 平台后端是 opt-in，漏配会落到内存 mock，
+    /// Key 同会话即失效——此测试必须分两个独立进程跑才能证明持久化）：
+    ///   1) 写入：ES_TEST_KEY=... cargo test keyring_real_set -- --ignored
+    ///   2) 读取（新进程）：cargo test keyring_real_get -- --ignored
+    #[test]
+    #[ignore]
+    fn keyring_real_set() {
+        let key = std::env::var("ES_TEST_KEY").expect("设置环境变量 ES_TEST_KEY");
+        set_key(&key).expect("set_key 失败");
+        assert!(has_key(), "写入后 has_key 应为 true");
+    }
+
+    #[test]
+    #[ignore]
+    fn keyring_real_get() {
+        let key = std::env::var("ES_TEST_KEY").expect("设置环境变量 ES_TEST_KEY");
+        assert_eq!(load_key().expect("load_key 失败（重启后凭据丢失？）"), key);
+    }
+
     #[test]
     fn parses_bare_array() {
         let out = parse_suggestions(
