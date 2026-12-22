@@ -20,11 +20,13 @@ export function AppTable({
   selectedId,
   onOpen,
   onReveal,
+  onOpenAi,
 }: {
   apps: AppRecord[];
   selectedId: string | null;
   onOpen: (a: AppRecord) => void;
   onReveal: (p: string) => void;
+  onOpenAi?: (a: AppRecord) => void;
 }) {
   const t = useT();
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 } | null>(null);
@@ -48,7 +50,7 @@ export function AppTable({
         case "sizeBytes":
           return a.sizeBytes ?? 0;
         case "memory":
-          return a.runtime?.privateBytes ?? -1;
+          return a.runtime?.privateBytes ?? a.estMemoryBytes ?? -1;
         case "risk":
           return a.risk?.score ?? -1;
       }
@@ -142,8 +144,12 @@ export function AppTable({
                           ×{a.runtime.processCount}
                         </span>
                       </span>
+                    ) : a.estMemoryBytes ? (
+                      <span className="muted" title={t("memEstHint")}>
+                        ≈ {human(a.estMemoryBytes)}
+                      </span>
                     ) : (
-                      <span className="muted">{t("notRunning")}</span>
+                      <span className="muted">-</span>
                     )}
                   </td>
                   <td>
@@ -153,6 +159,18 @@ export function AppTable({
                     </span>
                   </td>
                   <td className="row-actions num">
+                    {onOpenAi && (
+                      <button
+                        className="icon-btn"
+                        title={t("aiFind")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenAi(a);
+                        }}
+                      >
+                        ⚡
+                      </button>
+                    )}
                     <button
                       className="icon-btn"
                       title={t("reveal")}

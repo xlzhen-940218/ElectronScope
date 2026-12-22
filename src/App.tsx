@@ -22,6 +22,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [conf, setConf] = useState<ConfFilter>("main");
   const [selected, setSelected] = useState<AppRecord | null>(null);
+  const [aiAutoOpen, setAiAutoOpen] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [fromCache, setFromCache] = useState(false);
@@ -219,8 +220,15 @@ export default function App() {
                 <AppTable
                   apps={filtered}
                   selectedId={selected?.id ?? null}
-                  onOpen={setSelected}
+                  onOpen={(a) => {
+                    setAiAutoOpen(false);
+                    setSelected(a);
+                  }}
                   onReveal={doReveal}
+                  onOpenAi={(a) => {
+                    setAiAutoOpen(true);
+                    setSelected(a);
+                  }}
                 />
               ) : (
                 <RiskView apps={riskSorted} onOpen={setSelected} onReveal={doReveal} />
@@ -255,9 +263,13 @@ export default function App() {
         <DetailDrawer
           app={selected}
           settings={settings}
-          onClose={() => setSelected(null)}
+          onClose={() => {
+            setSelected(null);
+            setAiAutoOpen(false);
+          }}
           onReveal={doReveal}
           flash={flash}
+          autoOpenAi={aiAutoOpen}
         />
       )}
 

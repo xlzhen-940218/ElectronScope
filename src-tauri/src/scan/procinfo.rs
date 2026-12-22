@@ -58,6 +58,17 @@ pub fn aggregate_for(
     (count, ws, priv_bytes)
 }
 
+/// 未运行应用的内存启发式估算（不启动被扫描程序——安全边界，PLAN §1.2）。
+/// 模型：典型 Electron 应用（4-6 进程）的私有内存与安装体积粗线性相关，
+/// est = clamp(120MB + 磁盘MB×0.4, 180MB, 1200MB)。
+/// 校准锚点：GitHub Desktop（磁盘 689MB）实测 292MB → 估算 395MB，偏高约 35%
+/// （符合「宁高勿低」）；轻量安装包触底 180MB。结果仅供展示，UI 必须带「估算」标注。
+pub fn estimate_for_disk(disk_bytes: u64) -> u64 {
+    let disk_mb = disk_bytes / (1024 * 1024);
+    let est_mb = (120.0 + disk_mb as f64 * 0.4).clamp(180.0, 1200.0);
+    (est_mb * 1024.0 * 1024.0) as u64
+}
+
 // ---------- Windows ----------
 
 #[cfg(windows)]
@@ -201,5 +212,17 @@ mod tests {
             Some(std::path::Path::new("c:\\apps\\myapp\\myapp.exe")),
         );
         assert_eq!(c2, 1);
+    }
+
+    #[test]
+    fn estimate_clamps_and_scales() {
+        let mb = |b: u64| b / (1024 * 1024);
+        // 轻量包触底 180MB
+        assert_eq!(mb(estimate_for_disk(80 * 1024 * 1024)), 180);
+        // 中等包线性段
+        let mid = mb(estimate_for_disk(500 * 1024 * 1024));
+        assert_eq!(mid, 320); // 120 + 500*0.4
+                              // 超大包封顶 1200MB
+        assert_eq!(mb(estimate_for_disk(8 * 1024 * 1024 * 1024)), 1200);
     }
 }

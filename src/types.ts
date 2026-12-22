@@ -83,6 +83,8 @@ export interface AppRecord {
   isElectron: boolean;
   risk: RiskAssessment | null;
   runtime: RuntimeInfo | null;
+  /** 未运行时的内存估算（启发式，UI 需带「估算」标注） */
+  estMemoryBytes: number | null;
   notes: string[];
 }
 

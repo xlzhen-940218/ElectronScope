@@ -189,6 +189,14 @@ fn enrich(c: Candidate, cancel: &AtomicBool) -> Option<AppRecord> {
         }
     }
 
+    // 未运行时的内存估算（启发式，UI 带「估算」标注；运行中的记录由采样阶段填 runtime）
+    let disk_bytes = dir_size(&c.install_dir, 2u64 << 30);
+    let est_memory_bytes = if det.is_electron && disk_bytes > 0 {
+        Some(procinfo::estimate_for_disk(disk_bytes))
+    } else {
+        None
+    };
+
     let app_version = c.app_version.or(pj_version);
     let arch = det.arch.or_else(|| {
         c.main_executable
@@ -219,7 +227,7 @@ fn enrich(c: Candidate, cancel: &AtomicBool) -> Option<AppRecord> {
         chromium_version: chromium,
         node_version: node,
         arch,
-        size_bytes: Some(dir_size(&c.install_dir, 2u64 << 30)),
+        size_bytes: Some(disk_bytes),
         install_date: c.install_date,
         last_modified: last_modified(&c.install_dir),
         evidence: det.evidence,
@@ -227,6 +235,7 @@ fn enrich(c: Candidate, cancel: &AtomicBool) -> Option<AppRecord> {
         is_electron: det.is_electron,
         risk: None,
         runtime: None,
+        est_memory_bytes,
         notes,
     })
 }
@@ -404,6 +413,8 @@ pub fn run(options: &ScanOptions, reporter: &dyn Reporter) -> Vec<AppRecord> {
                 working_set_bytes: ws,
                 private_bytes: private,
             });
+            // 实测优先，估算值不再展示
+            a.est_memory_bytes = None;
         }
     }
 

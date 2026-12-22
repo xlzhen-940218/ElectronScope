@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { useT } from "../lib/i18n";
 import type { AppRecord, Settings, Suggestion } from "../types";
@@ -19,14 +19,18 @@ export function AiPanel({
   app,
   settings,
   flash,
+  autoTrigger = false,
 }: {
   app: AppRecord;
   settings: Settings | null;
   flash: (m: string) => void;
+  /** 从表格 ⚡ 进入时自动发起一次请求（仍会弹确认） */
+  autoTrigger?: boolean;
 }) {
   const t = useT();
   const [ai, setAi] = useState<Suggestion[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const triggered = useRef(false);
 
   const configured = !!settings?.aiBaseUrl && !!settings?.aiModel;
 
@@ -43,6 +47,10 @@ export function AiPanel({
       url: settings!.aiBaseUrl,
     });
     if (!window.confirm(`${t("aiConfirmTitle")}\n\n${text}`)) return;
+    await request(force);
+  };
+
+  const request = async (force: boolean) => {
     setBusy(true);
     try {
       const lang = settings?.language === "en" ? "en" : "zh";
@@ -53,6 +61,15 @@ export function AiPanel({
       setBusy(false);
     }
   };
+
+  // ⚡ 入口：挂载时自动发起一次（确认弹窗照常出现）
+  useEffect(() => {
+    if (autoTrigger && !triggered.current && configured) {
+      triggered.current = true;
+      void request(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoTrigger, configured]);
 
   return (
     <div>

@@ -168,6 +168,9 @@ pub struct AppRecord {
     /// 运行中进程内存占用（应用未运行时为 None）
     #[serde(default)]
     pub runtime: Option<RuntimeInfo>,
+    /// 未运行时的内存估算值（启发式：磁盘×0.4+120MB，带「估算」标注展示）
+    #[serde(default)]
+    pub est_memory_bytes: Option<u64>,
     pub notes: Vec<String>,
 }
 

@@ -10,12 +10,15 @@ export function DetailDrawer({
   onClose,
   onReveal,
   flash,
+  autoOpenAi = false,
 }: {
   app: AppRecord;
   settings: Settings | null;
   onClose: () => void;
   onReveal: (p: string) => void;
   flash: (m: string) => void;
+  /** 从表格 ⚡ 进入时：AI 分区默认展开 */
+  autoOpenAi?: boolean;
 }) {
   const t = useT();
 
@@ -100,6 +103,13 @@ export function DetailDrawer({
                     <span className="muted">
                       ({t("procCount", { n: app.runtime.processCount })} · WS{" "}
                       {human(app.runtime.workingSetBytes)})
+                    </span>
+                  </>
+                ) : app.estMemoryBytes ? (
+                  <>
+                    ≈ {human(app.estMemoryBytes)}{" "}
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      ({t("memEstTag")})
                     </span>
                   </>
                 ) : (
@@ -193,10 +203,10 @@ export function DetailDrawer({
           </details>
         )}
 
-        <details className="sec">
+        <details className="sec" open={autoOpenAi || undefined}>
           <summary>{t("aiSection")}</summary>
           <div className="sec-body">
-            <AiPanel app={app} settings={settings} flash={flash} />
+            <AiPanel app={app} settings={settings} flash={flash} autoTrigger={autoOpenAi} />
           </div>
         </details>
       </div>

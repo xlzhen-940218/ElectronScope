@@ -280,6 +280,7 @@ mod tests {
             is_electron: true,
             risk: None,
             runtime: None,
+            est_memory_bytes: None,
             notes: Vec::new(),
         }
     }
