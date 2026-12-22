@@ -47,19 +47,57 @@ fn parse_install_date(raw: &str) -> Option<chrono::DateTime<Utc>> {
 }
 
 /// 从带引号的命令串/图标路径中提取可执行文件路径。
+/// DisplayIcon 常见形态："app.exe,0"（带图标索引）或直接是 .ico 图标——
+/// 只接受 .exe 结尾的路径，否则会把图标当主程序（真机踩坑：ZCode）。
 fn exe_from_command(cmd: &str) -> Option<PathBuf> {
     let cmd = cmd.trim();
-    if let Some(rest) = cmd.strip_prefix('"') {
-        if let Some(end) = rest.find('"') {
-            return Some(PathBuf::from(&rest[..end]));
-        }
+    let token = if let Some(rest) = cmd.strip_prefix('"') {
+        let end = rest.find('"')?;
+        &rest[..end]
+    } else {
+        cmd.split_whitespace().next().unwrap_or(cmd)
+    };
+    // 剥离 DisplayIcon 的 ",<index>" 后缀
+    let token = token.split(',').next()?.trim();
+    if token.is_empty() {
+        return None;
     }
-    // 未加引号：取第一个空格前的 token（若像路径）
-    let token = cmd.split_whitespace().next().unwrap_or(cmd);
-    if token.contains('\\') || token.ends_with(".exe") {
-        Some(PathBuf::from(token))
+    let p = PathBuf::from(token);
+    if p.extension()
+        .and_then(|s| s.to_str())
+        .map(|s| s.eq_ignore_ascii_case("exe"))
+        .unwrap_or(false)
+    {
+        Some(p)
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exe_from_command_rejects_icons_and_indexes() {
+        assert_eq!(
+            exe_from_command(r"C:\Apps\App\uninstallerIcon.ico"),
+            None,
+            ".ico 不是主程序"
+        );
+        assert_eq!(
+            exe_from_command(r"C:\Apps\App\app.exe,0"),
+            Some(PathBuf::from(r"C:\Apps\App\app.exe")),
+            ",0 索引后缀应剥离"
+        );
+        assert_eq!(
+            exe_from_command(r#""C:\Apps\App\app.exe""#),
+            Some(PathBuf::from(r"C:\Apps\App\app.exe"))
+        );
+        assert_eq!(
+            exe_from_command(r"C:\Apps\App\ZCode.exe"),
+            Some(PathBuf::from(r"C:\Apps\App\ZCode.exe"))
+        );
     }
 }
 

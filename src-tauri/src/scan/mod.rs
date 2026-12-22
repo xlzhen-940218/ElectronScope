@@ -240,19 +240,75 @@ fn enrich(c: Candidate, cancel: &AtomicBool) -> Option<AppRecord> {
     })
 }
 
-/// 去重：按主 exe 路径优先，其次 name+publisher；高优先级来源覆盖。
-fn dedupe(mut v: Vec<AppRecord>) -> Vec<AppRecord> {
-    let rank = |s: InstallSource| -> u8 {
-        match s {
-            InstallSource::Registry => 5,
-            InstallSource::Msix => 4,
-            InstallSource::Appbundle => 4,
-            InstallSource::Desktop => 3,
-            InstallSource::Package => 2,
-            InstallSource::Filesystem => 1,
+/// 去重合并：
+/// 1. 记录先按质量排序（置信度 > 来源优先级 > 有 Electron 版本 > 有主 exe），
+///    最优者为合并基底，字段用「非空补空」；
+/// 2. 主键 = 规范化主 exe 路径（或 name|publisher）；
+/// 3. 同树合并：install_dir 相同或互为前后缀，且弱记录（无 Electron 版本）
+///    并入强记录——修复“同一安装被识别为两条”的情况（Squirrel 多版本
+///    目录互不相同、且各自带版本信息，不受影响，仍保留多条）。
+fn src_rank(s: InstallSource) -> u8 {
+    match s {
+        InstallSource::Registry => 5,
+        InstallSource::Msix => 4,
+        InstallSource::Appbundle => 4,
+        InstallSource::Desktop => 3,
+        InstallSource::Package => 2,
+        InstallSource::Filesystem => 1,
+    }
+}
+
+fn conf_rank(c: Confidence) -> u8 {
+    match c {
+        Confidence::Confirmed => 2,
+        Confidence::Likely => 1,
+        Confidence::Unknown => 0,
+    }
+}
+
+fn dedupe(v: Vec<AppRecord>) -> Vec<AppRecord> {
+    // 名称内嵌版本号（如 "ZCode 4.2.1"）通常来自目录名/弱来源，非规范展示名
+    let name_has_version = |n: &str| -> u8 {
+        if n.chars().any(|ch| ch.is_ascii_digit()) {
+            1
+        } else {
+            0
         }
     };
-    let key = |r: &AppRecord| -> String {
+    let arch_known = |a: &Option<Arch>| -> u8 {
+        match a {
+            Some(Arch::X64 | Arch::Arm64 | Arch::Ia32 | Arch::Universal) => 1,
+            _ => 0,
+        }
+    };
+
+    let mut records = v;
+    records.sort_by(|a, b| {
+        conf_rank(b.confidence)
+            .cmp(&conf_rank(a.confidence))
+            .then_with(|| src_rank(b.source).cmp(&src_rank(a.source)))
+            .then_with(|| {
+                b.electron_version
+                    .is_some()
+                    .cmp(&a.electron_version.is_some())
+            })
+            .then_with(|| arch_known(&b.arch).cmp(&arch_known(&a.arch)))
+            .then_with(|| name_has_version(&a.name).cmp(&name_has_version(&b.name)))
+            .then_with(|| {
+                b.main_executable
+                    .is_some()
+                    .cmp(&a.main_executable.is_some())
+            })
+    });
+
+    let norm_dir = |p: &std::path::Path| -> String {
+        p.to_string_lossy()
+            .to_lowercase()
+            .replace('\\', "/")
+            .trim_end_matches('/')
+            .to_string()
+    };
+    let exe_key = |r: &AppRecord| -> String {
         r.main_executable
             .as_ref()
             .map(|p| p.to_string_lossy().to_lowercase())
@@ -264,35 +320,103 @@ fn dedupe(mut v: Vec<AppRecord>) -> Vec<AppRecord> {
                 )
             })
     };
+    // 路径相关：相同或互为前后缀（分隔符统一、边界对齐）
+    fn dir_related(a: &str, b: &str) -> bool {
+        let a = a.trim_end_matches('/');
+        let b = b.trim_end_matches('/');
+        if a == b {
+            return true;
+        }
+        let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+        long.starts_with(short) && long.as_bytes().get(short.len()) == Some(&b'/')
+    }
+
+    #[cfg(test)]
+    if std::env::var("ES_DEBUG_DEDUPE").is_ok() {
+        for r in &records {
+            eprintln!(
+                "[dedupe] {} | src={:?} conf={:?} dir={} exe={:?} ev={:?} arch={:?}",
+                r.name,
+                r.source,
+                r.confidence,
+                norm_dir(&r.install_dir),
+                r.main_executable,
+                r.electron_version,
+                r.arch
+            );
+        }
+    }
+
+    fn merge_fields(existing: &mut AppRecord, rec: AppRecord) {
+        if src_rank(rec.source) > src_rank(existing.source) {
+            existing.source = rec.source;
+        }
+        if existing.app_version.is_none() {
+            existing.app_version = rec.app_version;
+        }
+        if existing.electron_version.is_none() {
+            existing.electron_version = rec.electron_version.clone();
+            existing.chromium_version = rec.chromium_version.clone();
+            existing.node_version = rec.node_version.clone();
+        }
+        if existing.publisher.is_none() {
+            existing.publisher = rec.publisher;
+        }
+        if existing.arch.is_none() {
+            existing.arch = rec.arch;
+        }
+        if existing.main_executable.is_none() {
+            existing.main_executable = rec.main_executable;
+        }
+        if existing.runtime.is_none() {
+            existing.runtime = rec.runtime;
+        }
+        if existing.est_memory_bytes.is_none() {
+            existing.est_memory_bytes = rec.est_memory_bytes;
+        }
+        // 展示名：基底名内嵌版本号（如 "ZCode 4.2.1"）而弱来源记录名更干净时，采用干净名
+        let clean = |n: &str| -> bool { !n.chars().any(|ch| ch.is_ascii_digit()) };
+        if clean(&rec.name) && !clean(&existing.name) {
+            existing.name = rec.name;
+        }
+        existing.evidence.extend(rec.evidence);
+        existing.notes.extend(rec.notes);
+        if conf_rank(rec.confidence) > conf_rank(existing.confidence) {
+            existing.confidence = rec.confidence;
+        }
+    }
+
     let mut map: std::collections::HashMap<String, AppRecord> = std::collections::HashMap::new();
-    for rec in v.drain(..) {
-        match map.get_mut(&key(&rec)) {
-            Some(existing) => {
-                if rank(rec.source) > rank(existing.source) {
-                    existing.source = rec.source;
-                }
-                // 字段补全
-                if existing.app_version.is_none() {
-                    existing.app_version = rec.app_version;
-                }
-                if existing.electron_version.is_none() {
-                    existing.electron_version = rec.electron_version;
-                    existing.chromium_version = rec.chromium_version;
-                    existing.node_version = rec.node_version;
-                }
-                if existing.publisher.is_none() {
-                    existing.publisher = rec.publisher;
-                }
-                existing.evidence.extend(rec.evidence);
-                existing.notes.extend(rec.notes);
-                if rec.confidence > existing.confidence {
-                    existing.confidence = rec.confidence;
-                }
-            }
-            None => {
-                map.insert(key(&rec), rec);
+    let mut dir_index: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    for rec in records.drain(..) {
+        let ek = exe_key(&rec);
+        let dk = norm_dir(&rec.install_dir);
+
+        let target = if map.contains_key(&ek) {
+            Some(ek.clone())
+        } else if let Some(tk) = dir_index.get(&dk).cloned() {
+            Some(tk)
+        } else {
+            // 记录数小，线性找前后缀相关的已有树；只并入无 Electron 版本的弱记录
+            let related = map
+                .iter()
+                .find(|(_, existing)| {
+                    rec.electron_version.is_none()
+                        && dir_related(&norm_dir(&existing.install_dir), &dk)
+                })
+                .map(|(k, _)| k.clone());
+            related
+        };
+
+        if let Some(tk) = target {
+            if let Some(existing) = map.get_mut(&tk) {
+                merge_fields(existing, rec);
+                dir_index.entry(dk).or_insert(tk);
+                continue;
             }
         }
+        dir_index.insert(dk.clone(), ek.clone());
+        map.insert(ek, rec);
     }
     map.into_values().collect()
 }
@@ -501,5 +625,185 @@ mod smoke {
             t2.elapsed().as_secs() < 30,
             "缓存全命中时二次扫描应远快于首扫"
         );
+    }
+}
+
+#[cfg(test)]
+mod dedupe_tests {
+    use super::*;
+    use crate::model::{InstallSource, RuntimeInfo};
+
+    fn rec(
+        name: &str,
+        dir: &str,
+        exe: Option<&str>,
+        ev: Option<&str>,
+        src: InstallSource,
+        conf: Confidence,
+    ) -> AppRecord {
+        AppRecord {
+            id: String::new(),
+            name: name.into(),
+            publisher: None,
+            platform: Platform::default(),
+            source: src,
+            install_dir: std::path::PathBuf::from(dir),
+            main_executable: exe.map(std::path::PathBuf::from),
+            app_version: None,
+            electron_version: ev.map(|s| s.into()),
+            chromium_version: None,
+            node_version: None,
+            arch: None,
+            size_bytes: None,
+            install_date: None,
+            last_modified: None,
+            evidence: Vec::new(),
+            confidence: conf,
+            is_electron: true,
+            risk: None,
+            runtime: Some(RuntimeInfo {
+                process_count: 4,
+                working_set_bytes: 1,
+                private_bytes: 2,
+            }),
+            est_memory_bytes: None,
+            notes: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn merges_same_tree_weak_record() {
+        let v = vec![
+            rec(
+                "ZCode 4.2.1",
+                r"C:\Programs\ZCode",
+                None,
+                None,
+                InstallSource::Filesystem,
+                Confidence::Confirmed,
+            ),
+            rec(
+                "ZCode",
+                r"C:\Programs\ZCode",
+                Some(r"C:\Programs\ZCode\ZCode.exe"),
+                Some("44.7.0"),
+                InstallSource::Registry,
+                Confidence::Confirmed,
+            ),
+        ];
+        let out = dedupe(v);
+        assert_eq!(out.len(), 1, "同目录两条应合并为一条");
+        let merged = &out[0];
+        // 最优基底（registry + 有版本）的名字与版本保留
+        assert_eq!(merged.name, "ZCode");
+        assert_eq!(merged.electron_version.as_deref(), Some("44.7.0"));
+        assert_eq!(merged.source, InstallSource::Registry);
+    }
+
+    #[test]
+    fn merges_nested_tree_weak_record() {
+        let v = vec![
+            rec(
+                "App",
+                r"C:\Apps\App",
+                Some(r"C:\Apps\App\app.exe"),
+                Some("35.0.0"),
+                InstallSource::Registry,
+                Confidence::Confirmed,
+            ),
+            rec(
+                "App 1.0",
+                r"C:\Apps\App\bin",
+                Some(r"C:\Apps\App\bin\stub.exe"),
+                None,
+                InstallSource::Filesystem,
+                Confidence::Confirmed,
+            ),
+        ];
+        let out = dedupe(v);
+        assert_eq!(out.len(), 1, "嵌套子树的弱记录应并入");
+        assert_eq!(out[0].name, "App");
+        assert_eq!(
+            out[0].main_executable.as_deref(),
+            Some(std::path::Path::new(r"C:\Apps\App\app.exe"))
+        );
+    }
+
+    #[test]
+    fn keeps_multi_version_records() {
+        // Squirrel 多版本：目录互不为前后缀（app-1.0 vs app-2.0），且各自带版本 → 保留多条
+        let v = vec![
+            rec(
+                "App",
+                r"C:\Apps\app-2.0",
+                Some(r"C:\Apps\app-2.0\app.exe"),
+                Some("35.0.0"),
+                InstallSource::Filesystem,
+                Confidence::Confirmed,
+            ),
+            rec(
+                "App",
+                r"C:\Apps\app-1.0",
+                Some(r"C:\Apps\app-1.0\app.exe"),
+                Some("30.0.0"),
+                InstallSource::Filesystem,
+                Confidence::Confirmed,
+            ),
+        ];
+        let out = dedupe(v);
+        assert_eq!(out.len(), 2, "不同版本目录应保留多条");
+    }
+
+    #[test]
+    fn keeps_strong_sibling_record() {
+        // 同树但强记录（有 Electron 版本）不并入：可能是嵌套的独立应用
+        let v = vec![
+            rec(
+                "Outer",
+                r"C:\Tools",
+                Some(r"C:\Tools\outer.exe"),
+                Some("35.0.0"),
+                InstallSource::Registry,
+                Confidence::Confirmed,
+            ),
+            rec(
+                "Inner",
+                r"C:\Tools\inner",
+                Some(r"C:\Tools\inner\inner.exe"),
+                Some("40.0.0"),
+                InstallSource::Filesystem,
+                Confidence::Confirmed,
+            ),
+        ];
+        let out = dedupe(v);
+        assert_eq!(out.len(), 2, "有版本的强记录不应被前后缀合并");
+    }
+
+    #[test]
+    fn base_prefers_clean_name_and_known_arch() {
+        // 同目录同置信度同来源、两条都带版本：基底应选「名称无版本号 + arch 已知」的记录
+        let mut weak = rec(
+            "ZCode 4.2.1",
+            r"C:\Programs\ZCode",
+            Some(r"C:\Programs\ZCode\updater.exe"),
+            Some("44.7.0"),
+            InstallSource::Filesystem,
+            Confidence::Confirmed,
+        );
+        weak.arch = Some(Arch::Unknown);
+        let mut strong = rec(
+            "ZCode",
+            r"C:\Programs\ZCode",
+            Some(r"C:\Programs\ZCode\ZCode.exe"),
+            Some("44.7.0"),
+            InstallSource::Filesystem,
+            Confidence::Confirmed,
+        );
+        strong.arch = Some(Arch::X64);
+        // 插入顺序故意让弱记录在前（排序必须能纠正）
+        let out = dedupe(vec![weak, strong]);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].name, "ZCode");
+        assert_eq!(out[0].arch, Some(Arch::X64));
     }
 }
