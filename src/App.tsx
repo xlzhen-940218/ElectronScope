@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, human } from "./lib/api";
 import { setLangFromSetting, useT } from "./lib/i18n";
 import type {
@@ -12,6 +12,7 @@ import type {
 } from "./types";
 
 type Tab = "overview" | "apps" | "risk" | "settings";
+type ConfFilter = "main" | "all" | Confidence;
 
 const LEVEL_ORDER: Record<string, number> = {
   critical: 4,
@@ -21,6 +22,15 @@ const LEVEL_ORDER: Record<string, number> = {
   unknown: 0,
 };
 
+const PHASE_KEY: Record<string, "phaseEnumerate" | "phaseDetect" | "phaseVersion" | "phaseMerge" | "phaseAssess" | "phaseDone"> = {
+  enumerate: "phaseEnumerate",
+  detect: "phaseDetect",
+  version: "phaseVersion",
+  merge: "phaseMerge",
+  assess: "phaseAssess",
+  done: "phaseDone",
+};
+
 export default function App() {
   const t = useT();
   const [apps, setApps] = useState<AppRecord[]>([]);
@@ -28,15 +38,18 @@ export default function App() {
   const [progress, setProgress] = useState<ScanProgress | null>(null);
   const [tab, setTab] = useState<Tab>("overview");
   const [query, setQuery] = useState("");
-  const [conf, setConf] = useState<"all" | Confidence>("all");
+  const [conf, setConf] = useState<ConfFilter>("main");
   const [selected, setSelected] = useState<AppRecord | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [fromCache, setFromCache] = useState(false);
+  const toastTimer = useRef<number | null>(null);
 
-  const flash = (m: string) => {
+  const flash = useCallback((m: string) => {
     setToast(m);
-    setTimeout(() => setToast(null), 3500);
-  };
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 3500);
+  }, []);
 
   const reload = useCallback(async () => {
     setApps(await api.getApps());
@@ -47,7 +60,10 @@ export default function App() {
       try {
         const st = await api.scanStatus();
         setScanning(st.scanning);
-        await reload();
+        const loaded = await api.getApps();
+        setApps(loaded);
+        // 启动即有数据且未在扫描 → 来自缓存（秒开）
+        if (!st.scanning && loaded.length > 0) setFromCache(true);
         const s = await api.getSettings();
         setSettings(s);
         setLangFromSetting(s.language);
@@ -59,6 +75,7 @@ export default function App() {
     const un2 = api.onFinished(async () => {
       setScanning(false);
       setProgress(null);
+      setFromCache(false);
       await reload();
       flash(t("scanDone"));
     });
@@ -69,11 +86,23 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reload]);
 
+  // apps 刷新后同步抽屉数据；应用已消失（卸载/过滤变化）则关闭抽屉
+  useEffect(() => {
+    setSelected((cur) => {
+      if (!cur) return cur;
+      return apps.find((a) => a.id === cur.id) ?? null;
+    });
+  }, [apps]);
+
   const startScan = async () => {
     setScanning(true);
+    setFromCache(false);
     setTab("apps");
     try {
-      await api.startScan({ deepFilesystem: settings?.deepFilesystem ?? true });
+      await api.startScan({
+        deepFilesystem: settings?.deepFilesystem ?? true,
+        extraRoots: settings?.extraRoots ?? [],
+      });
     } catch (e) {
       setScanning(false);
       flash(t("scanStartFailed") + String(e));
@@ -92,7 +121,12 @@ export default function App() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = apps.filter((a) => {
-      if (conf !== "all" && a.confidence !== conf) return false;
+      if (conf === "main") {
+        // 默认视图隐藏未确认应用（PLAN §6.1）
+        if (a.confidence === "unknown") return false;
+      } else if (conf !== "all" && a.confidence !== conf) {
+        return false;
+      }
       if (!q) return true;
       return (
         a.name.toLowerCase().includes(q) ||
@@ -127,18 +161,28 @@ export default function App() {
       <div className="topbar">
         <h1>ElectronScope</h1>
         <span className="muted">{t("appSubtitle")}</span>
+        {!scanning && fromCache && (
+          <span className="muted" style={{ fontSize: 12 }}>
+            · {t("cachedHint")}
+          </span>
+        )}
         <div className="spacer" />
         {scanning && progress && (
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div className="progress">
+            <div
+              className={"progress" + (progress.total === 0 ? " indeterminate" : "")}
+            >
               <i
-                style={{
-                  width: `${progress.total ? (progress.scanned / progress.total) * 100 : 5}%`,
-                }}
+                style={
+                  progress.total
+                    ? { width: `${(progress.scanned / progress.total) * 100}%` }
+                    : undefined
+                }
               />
             </div>
             <span className="muted" style={{ fontSize: 12 }}>
-              {progress.scanned}/{progress.total} · {progress.found}
+              {t(PHASE_KEY[progress.phase] ?? "phaseDetect")} ·{" "}
+              {progress.scanned}/{progress.total} · {progress.found} ✓
             </span>
           </div>
         )}
@@ -190,10 +234,11 @@ export default function App() {
                 value={conf}
                 onChange={(e) => setConf(e.target.value as typeof conf)}
               >
-                <option value="all">{t("confAll")}</option>
+                <option value="main">{t("confMain")}</option>
                 <option value="confirmed">{t("confConfirmed")}</option>
                 <option value="likely">{t("confLikely")}</option>
                 <option value="unknown">{t("confUnknown")}</option>
+                <option value="all">{t("confAll")}</option>
               </select>
               <div className="spacer" style={{ flex: 1 }} />
               <button className="btn" onClick={() => doExport("csv")}>CSV</button>
@@ -218,11 +263,6 @@ export default function App() {
 
         {apps.length === 0 && !scanning && tab !== "settings" && (
           <div className="empty">{t("emptyHint")}</div>
-        )}
-        {apps.length > 0 && !scanning && tab === "overview" && (
-          <div className="muted" style={{ fontSize: 12, marginTop: 12 }}>
-            {t("emptyCached")}
-          </div>
         )}
       </div>
 
@@ -625,7 +665,8 @@ function SettingsPanel({
   const testConn = async () => {
     setTesting(true);
     try {
-      const msg = await api.testAiConnection();
+      // 用当前输入框的值测试（未保存也可测）
+      const msg = await api.testAiConnection(s.aiBaseUrl, s.aiModel);
       flash(msg);
     } catch (e) {
       flash(String(e));
@@ -658,6 +699,42 @@ function SettingsPanel({
         {t("settingsDeep")}
       </label>
       <div className="hint">{t("settingsDeepHint")}</div>
+
+      <label>{t("extraRoots")}</label>
+      {s.extraRoots.length === 0 && (
+        <div className="muted" style={{ fontSize: 13 }}>
+          {t("extraRootsEmpty")}
+        </div>
+      )}
+      {s.extraRoots.map((r) => (
+        <div key={r} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4 }}>
+          <span style={{ flex: 1, wordBreak: "break-all", fontSize: 13 }}>{r}</span>
+          <button
+            className="btn ghost"
+            onClick={() => setS({ ...s, extraRoots: s.extraRoots.filter((x) => x !== r) })}
+          >
+            {t("extraRootsRemove")}
+          </button>
+        </div>
+      ))}
+      <div style={{ marginTop: 6 }}>
+        <button
+          className="btn"
+          onClick={async () => {
+            try {
+              const d = await api.pickFolder();
+              if (d) {
+                setS({ ...s, extraRoots: [...new Set([...s.extraRoots, String(d)])] });
+              }
+            } catch (e) {
+              flash(String(e));
+            }
+          }}
+        >
+          {t("extraRootsAdd")}
+        </button>
+      </div>
+      <div className="hint">{t("extraRootsHint")}</div>
 
       <label>{t("settingsLang")}</label>
       <select className="select" value={s.language} onChange={(e) => setS({ ...s, language: e.target.value })}>

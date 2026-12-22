@@ -71,14 +71,14 @@ pub fn default_roots(platform: Platform) -> Vec<PathBuf> {
     v
 }
 
-pub fn collect(platform: Platform) -> Vec<Candidate> {
+pub fn collect(platform: Platform, extra_roots: &[std::path::PathBuf]) -> Vec<Candidate> {
     match platform {
         #[cfg(windows)]
-        Platform::Windows => windows::collect(),
+        Platform::Windows => windows::collect(extra_roots),
         #[cfg(target_os = "macos")]
-        Platform::Macos => macos::collect(),
+        Platform::Macos => macos::collect(extra_roots),
         #[cfg(target_os = "linux")]
-        Platform::Linux => linux::collect(),
+        Platform::Linux => linux::collect(extra_roots),
         _ => Vec::new(),
     }
 }

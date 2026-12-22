@@ -179,11 +179,12 @@ fn from_registry() -> Vec<Candidate> {
 /// 文件系统补扫：查找含 Electron 特征目录的父级。
 /// 性能关键（PLAN §6.6）：一次 read_dir 同时完成「子目录收集 + 签名判断」——
 /// Windows 上 file_type() 随枚举免费返回，命中前不做逐项 exists() stat。
-fn filesystem_sweep(max_depth: usize) -> Vec<Candidate> {
+fn filesystem_sweep(max_depth: usize, extra_roots: &[PathBuf]) -> Vec<Candidate> {
     let mut out = Vec::new();
 
     let mut stack: Vec<(PathBuf, usize)> = default_roots(Platform::Windows)
         .into_iter()
+        .chain(extra_roots.iter().cloned())
         .map(|p| (p, 0))
         .collect();
 
@@ -270,10 +271,10 @@ fn filesystem_sweep(max_depth: usize) -> Vec<Candidate> {
 }
 
 /// 采集：注册表（快）+ PowerShell MSIX 与文件系统补扫并行执行，取二者较慢者。
-pub fn collect() -> Vec<Candidate> {
+pub fn collect(extra_roots: &[PathBuf]) -> Vec<Candidate> {
     let mut v = from_registry();
     let msix_thread = std::thread::spawn(from_msix);
-    v.extend(filesystem_sweep(5));
+    v.extend(filesystem_sweep(5, extra_roots));
     v.extend(msix_thread.join().unwrap_or_default());
     v
 }

@@ -29,7 +29,12 @@ export const api = {
   getAiConfig: () => invoke<AiConfigView>("get_ai_config"),
   setAiKey: (key: string) => invoke<AiConfigView>("set_ai_key", { key }),
   clearAiKey: () => invoke<void>("clear_ai_key"),
-  testAiConnection: () => invoke<string>("test_ai_connection"),
+  // baseUrl/model 传入时优先生效（设置页"未保存即可测试当前输入"）
+  testAiConnection: (baseUrl?: string, model?: string) =>
+    invoke<string>("test_ai_connection", {
+      baseUrl: baseUrl ?? null,
+      model: model ?? null,
+    }),
   aiSuggest: (appId: string, lang: string, forceRefresh = false) =>
     invoke<Suggestion[]>("ai_suggest_alternatives", { appId, lang, forceRefresh }),
 

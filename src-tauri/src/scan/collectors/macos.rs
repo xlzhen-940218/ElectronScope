@@ -65,9 +65,12 @@ fn walk(root: &Path, depth: usize, out: &mut Vec<Candidate>) {
     }
 }
 
-pub fn collect() -> Vec<Candidate> {
+pub fn collect(extra_roots: &[std::path::PathBuf]) -> Vec<Candidate> {
     let mut out = Vec::new();
-    for r in super::default_roots(crate::model::Platform::Macos) {
+    for r in super::default_roots(crate::model::Platform::Macos)
+        .into_iter()
+        .chain(extra_roots.iter().cloned())
+    {
         walk(&r, 0, &mut out);
     }
     out

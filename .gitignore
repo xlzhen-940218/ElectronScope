@@ -22,3 +22,6 @@ target/
 .env
 .env.*
 *.pem
+
+# ZCode 会话数据
+.zcode/

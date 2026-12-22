@@ -118,10 +118,11 @@ fn parse_desktop(file: &Path) -> Option<Candidate> {
 /// 目录补扫：命中 Electron 特征目录（便携 /opt 布局与 deb/rpm 的 /usr/share 布局）。
 /// 与 Windows 补扫同款性能模式：一次 read_dir 拿齐 file_type 与签名判断，
 /// 命中前不做逐项 exists()。
-fn sweep() -> Vec<Candidate> {
+fn sweep(extra_roots: &[PathBuf]) -> Vec<Candidate> {
     let mut out = Vec::new();
     let mut stack: Vec<(PathBuf, usize)> = super::default_roots(crate::model::Platform::Linux)
         .into_iter()
+        .chain(extra_roots.iter().cloned())
         .map(|p| (p, 0))
         .collect();
     // /usr/share 下的文档/图标/ locale 等巨树：不可能是 Electron 安装位
@@ -214,7 +215,7 @@ fn sweep() -> Vec<Candidate> {
     out
 }
 
-pub fn collect() -> Vec<Candidate> {
+pub fn collect(extra_roots: &[PathBuf]) -> Vec<Candidate> {
     let mut out = Vec::new();
     for dir in desktop_dirs() {
         if let Ok(rd) = std::fs::read_dir(&dir) {
@@ -228,6 +229,6 @@ pub fn collect() -> Vec<Candidate> {
             }
         }
     }
-    out.extend(sweep());
+    out.extend(sweep(extra_roots));
     out
 }

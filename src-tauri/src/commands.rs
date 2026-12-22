@@ -141,29 +141,35 @@ pub fn scan_status(state: State<'_, AppState>) -> serde_json::Value {
     serde_json::json!({ "scanning": state.scanning.load(Ordering::SeqCst) })
 }
 
+/// 导出报告（异步：大 HTML 写盘可能耗时，不占用命令通道）。
 #[tauri::command]
-pub fn export_report(
+pub async fn export_report(
     state: State<'_, AppState>,
     format: String,
     path: String,
     include_paths: Option<bool>,
 ) -> Result<(), String> {
-    let apps_guard = state.apps.read().map_err(|e| e.to_string())?;
-    let owned;
-    let apps: &[AppRecord] = if include_paths.unwrap_or(true) {
-        &apps_guard
-    } else {
-        owned = report::strip_paths(&apps_guard);
-        &owned
-    };
-    let content = match format.as_str() {
-        "json" => report::render_json(apps),
-        "csv" => report::render_csv(apps),
-        "html" => report::render_html(apps),
-        _ => return Err("未知导出格式".into()),
-    };
-    std::fs::write(&path, content).map_err(|e| e.to_string())?;
-    Ok(())
+    // 先把数据 clone 出锁，不在锁守护下跨 await
+    let apps_snapshot = state.apps.read().map_err(|e| e.to_string())?.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let owned;
+        let apps: &[AppRecord] = if include_paths.unwrap_or(true) {
+            &apps_snapshot
+        } else {
+            owned = report::strip_paths(&apps_snapshot);
+            &owned
+        };
+        let content = match format.as_str() {
+            "json" => report::render_json(apps),
+            "csv" => report::render_csv(apps),
+            "html" => report::render_html(apps),
+            _ => return Err("未知导出格式".into()),
+        };
+        std::fs::write(&path, content).map_err(|e| e.to_string())?;
+        Ok(())
+    })
+    .await
+    .map_err(|e| format!("导出任务失败: {e}"))?
 }
 
 #[tauri::command]
@@ -191,10 +197,14 @@ pub fn get_risk_db_info() -> crate::risk::riskdb::RiskDbInfo {
 }
 
 /// 在线更新风险库（用户显式触发）：下载官方发布数据并原子替换，失败保留旧库。
+/// 异步执行（下载 + 聚合可能数十秒），不阻塞其他命令。
 #[tauri::command]
-pub fn update_risk_db() -> Result<crate::risk::riskdb::RiskDbInfo, String> {
-    // 更新后让评估与新库一致：已存结果的风险字段由前端重新扫描或重估时刷新。
-    crate::risk::riskdb::update_from_official().map_err(|e| e.to_string())
+pub async fn update_risk_db() -> Result<crate::risk::riskdb::RiskDbInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::risk::riskdb::update_from_official().map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("更新任务失败: {e}"))?
 }
 
 /// 丢弃用户目录覆盖，回到随应用发布的内置库。
@@ -222,16 +232,35 @@ pub fn clear_ai_key() -> Result<(), String> {
     crate::ai::clear_key().map_err(|e| e.to_string())
 }
 
+/// 测试 AI 连接（异步）。`base_url`/`model` 传入时优先使用——
+/// 设置页允许"先填当前输入、未保存即可测试"。
 #[tauri::command]
-pub fn test_ai_connection(state: State<'_, AppState>) -> Result<String, String> {
+pub async fn test_ai_connection(
+    state: State<'_, AppState>,
+    base_url: Option<String>,
+    model: Option<String>,
+) -> Result<String, String> {
     let s = state.settings.lock().map(|s| s.clone()).unwrap_or_default();
-    crate::ai::test_connection(&s.ai_base_url, &s.ai_model, s.ai_timeout_secs)
-        .map_err(|e| e.to_string())
+    let base = base_url
+        .map(|b| b.trim().to_string())
+        .filter(|b| !b.is_empty())
+        .unwrap_or(s.ai_base_url);
+    let model = model
+        .map(|m| m.trim().to_string())
+        .filter(|m| !m.is_empty())
+        .unwrap_or(s.ai_model);
+    let timeout = s.ai_timeout_secs;
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::ai::test_connection(&base, &model, timeout).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("测试任务失败: {e}"))?
 }
 
 /// 给指定应用找替代品。仅发送 应用名/版本/平台/Electron 版本（PLAN §8.3）。
+/// 异步执行（模型响应可达数十秒），不阻塞其他命令。
 #[tauri::command]
-pub fn ai_suggest_alternatives(
+pub async fn ai_suggest_alternatives(
     state: State<'_, AppState>,
     app_id: String,
     lang: Option<String>,
@@ -262,16 +291,20 @@ pub fn ai_suggest_alternatives(
         let l = s.language.as_str();
         if l == "en" { "en" } else { "zh" }.to_string()
     });
-    crate::ai::suggest(
-        &app_id,
-        brief,
-        s.ai_base_url.clone(),
-        s.ai_model.clone(),
-        s.ai_timeout_secs,
-        &lang,
-        force_refresh.unwrap_or(false),
-    )
-    .map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::ai::suggest(
+            &app_id,
+            brief,
+            s.ai_base_url.clone(),
+            s.ai_model.clone(),
+            s.ai_timeout_secs,
+            &lang,
+            force_refresh.unwrap_or(false),
+        )
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("AI 任务失败: {e}"))?
 }
 
 /// 在系统文件管理器中显示目录（只读，不修改）。

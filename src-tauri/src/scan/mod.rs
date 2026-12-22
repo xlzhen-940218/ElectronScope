@@ -289,7 +289,8 @@ fn dedupe(mut v: Vec<AppRecord>) -> Vec<AppRecord> {
 pub fn run(options: &ScanOptions, reporter: &dyn Reporter) -> Vec<AppRecord> {
     let cancel = AtomicBool::new(false);
     let t_collect = std::time::Instant::now();
-    let mut candidates: Vec<Candidate> = collectors::collect(Platform::default());
+    let mut candidates: Vec<Candidate> =
+        collectors::collect(Platform::default(), &options.extra_roots);
     if !options.deep_filesystem {
         candidates.retain(|c| c.source != InstallSource::Filesystem);
     }
