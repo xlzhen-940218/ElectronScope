@@ -111,9 +111,14 @@ GitHub Desktop  3.4.13 electron=32.1.2   chromium=128.0.6613.162  critical(85)  
   （Windows x64 NSIS+MSI、Windows arm64 NSIS、Linux x64/arm64 deb+rpm+AppImage）
   用 tauri-action 构建并凭 releaseId 上传附件（避免并发建 Release 的 already_exists 竞态）。
   `bundle.active` 已改 `true`。
-- ⚠️ **踩坑记录**：release 产物必须 `--features custom-protocol`，否则前端不内嵌、
-  窗口连 devUrl 报"localhost 拒绝连接"。CI/发布工作流与 `tauri build` 均已带上；
-  本机裸 `cargo build --release` 时注意。
+- ⚠️ **踩坑记录**：
+  1. release 产物必须 `--features custom-protocol`，否则前端不内嵌、窗口连 devUrl
+     报"localhost 拒绝连接"。CI/发布工作流与 `tauri build` 均已带上；本机裸
+     `cargo build --release` 时注意。
+  2. **附件静默不上传**：用跨 job 输出传 `releaseId` 时该值为空，tauri-action 打印
+     `No releaseId or tagName provided, skipping all uploads...` 却仍让 job 成功
+     （安装包已构建、Release 已建、就是没附件）。现改为**按 `tagName` 关联已存在的
+     正式 Release**（`releaseDraft: false`），不依赖跨 job 输出。
 
 ## WSL Debian 13 真机验证（T08 Linux，✅ 2026-12-21）
 
